@@ -294,143 +294,190 @@ window.addEventListener("load", () => {
     document.querySelector(".views")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }));
 
-  const cor = { azul: "#1d3fd1", laranja: "#f0a03c", verde: "#1f9d6a", amarelo: "#f2c14e", vermelho: "#e45b67", grade: "#eef0f7", texto: "#6a708a" };
-  const numero = v => v.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
-  const semDados = (id, texto) => { const c = document.getElementById(id); if (c) c.closest("div").innerHTML = '<p class="dash-empty">' + texto + "</p>"; };
+  const cor = { azul: "#1d3fd1", azulClaro: "#8fa3ef", laranja: "#f0a03c", verde: "#1f9d6a", amarelo: "#f2c14e", vermelho: "#e45b67", grade: "#eef0f7", texto: "#6a708a", tinta: "#1e2340" };
+  const numero = v => (v ?? 0).toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+  const canvas = id => document.getElementById(id);
+  const vazio = lista => !lista || !lista.length || lista.every(v => v == null || v === 0);
+  const ICONE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>';
+  // An empty chart says what is missing and when it will appear, instead of a blank box.
+  const semDados = (id, texto, quando) => {
+    const c = canvas(id);
+    if (c) c.closest(".dash-canvas").innerHTML = '<div class="dash-empty">' + ICONE + "<strong>" + texto + "</strong>" + (quando ? "<span>" + quando + "</span>" : "") + "</div>";
+  };
+  // Soft vertical gradient under lines and in bars, in the colour of the series.
+  const degrade = (cor1, alfa = .28) => contexto => {
+    const { chart } = contexto; const area = chart.chartArea;
+    if (!area) return cor1;
+    const g = chart.ctx.createLinearGradient(0, area.top, 0, area.bottom);
+    g.addColorStop(0, cor1 + Math.round(alfa * 255).toString(16).padStart(2, "0")); g.addColorStop(1, cor1 + "00");
+    return g;
+  };
   if (window.Chart) {
     Chart.defaults.font.family = '"Inter", "Segoe UI Variable Text", "Segoe UI", sans-serif';
+    Chart.defaults.font.size = 12;
     Chart.defaults.color = cor.texto;
+    Chart.defaults.animation.duration = 700;
+    Object.assign(Chart.defaults.plugins.tooltip, { backgroundColor: cor.tinta, padding: 10, cornerRadius: 8, titleFont: { weight: "700" }, boxPadding: 4, usePointStyle: true });
+    Object.assign(Chart.defaults.elements.bar, { borderRadius: 6, borderSkipped: "bottom" });
+    Object.assign(Chart.defaults.elements.line, { tension: .3, borderWidth: 3 });
+    Object.assign(Chart.defaults.elements.point, { radius: 0, hoverRadius: 5, hitRadius: 10 });
   }
-  // The value of each bar written above it, so nobody needs to read the axis.
+  // The value of each bar written above it, so nobody needs to read the axis (dataset.sufixo adds "%" and such).
   const valores = { id: "valores", afterDatasetsDraw(chart) {
-    const visiveis = chart.data.datasets.filter((ds, i) => !chart.getDatasetMeta(i).hidden).length;
-    if (chart.data.labels.length * visiveis > 70) return;
-    const { ctx } = chart; ctx.save(); ctx.font = "600 11px " + Chart.defaults.font.family; ctx.fillStyle = "#394162"; ctx.textAlign = "center";
+    const visiveis = chart.data.datasets.filter((ds, i) => !chart.getDatasetMeta(i).hidden && ds.type !== "line").length;
+    if (chart.data.labels.length * visiveis > 60) return;
+    const { ctx } = chart; ctx.save(); ctx.font = "700 11px " + Chart.defaults.font.family; ctx.fillStyle = "#394162"; ctx.textAlign = "center";
     chart.data.datasets.forEach((ds, i) => {
       const meta = chart.getDatasetMeta(i);
-      if (meta.hidden) return;
-      meta.data.forEach((barra, j) => { const v = ds.data[j]; if (v) ctx.fillText(numero(v), barra.x, barra.y - 5); });
+      if (meta.hidden || ds.type === "line" || ds.semValores) return;
+      meta.data.forEach((barra, j) => { const v = ds.data[j]; if (v) ctx.fillText(numero(v) + (ds.sufixo || ""), barra.x, barra.y - 6); });
     });
     ctx.restore();
   } };
-  const legenda = { position: "bottom", labels: { boxWidth: 9, boxHeight: 9, usePointStyle: true, pointStyle: "rectRounded" } };
+  // The main number written in the middle of the doughnut.
+  const centro = texto => ({ id: "centro", afterDraw(chart) {
+    const meta = chart.getDatasetMeta(0); if (!meta.data.length) return;
+    const { x, y } = meta.data[0]; const { ctx } = chart; ctx.save(); ctx.textAlign = "center";
+    ctx.fillStyle = cor.tinta; ctx.font = "800 26px " + Chart.defaults.font.family; ctx.fillText(texto[0], x, y + 4);
+    ctx.fillStyle = cor.texto; ctx.font = "600 11px " + Chart.defaults.font.family; ctx.fillText(texto[1], x, y + 22);
+    ctx.restore();
+  } });
+  const legenda = { position: "bottom", labels: { boxWidth: 9, boxHeight: 9, usePointStyle: true, pointStyle: "rectRounded", padding: 14 } };
+  const eixoY = (sufixo, extra = {}) => ({ beginAtZero: true, grid: { color: cor.grade }, border: { display: false }, ticks: { callback: v => numero(v) + sufixo, maxTicksLimit: 6 }, ...extra });
+  const eixoX = { grid: { display: false }, border: { display: false }, ticks: { maxRotation: 0, autoSkipPadding: 12 } };
+  const opcoes = (sufixo, extra = {}) => ({ responsive: true, maintainAspectRatio: false, layout: { padding: { top: 18 } },
+    plugins: { legend: legenda, tooltip: { callbacks: { label: c => " " + c.dataset.label + ": " + numero(c.parsed.y) + sufixo } } },
+    scales: { x: eixoX, y: eixoY(sufixo) }, ...extra });
+  const barra = { maxBarThickness: 34, categoryPercentage: .72, barPercentage: .9 };
+  // Long periods are drawn by week, so the bars stay readable.
+  const porSemana = d.dias.length > 31;
+  const serie = { rotulos: porSemana ? d.semanas : d.dias, maromba: porSemana ? d.patioMaromba : d.maromba, enforna: porSemana ? d.patioEnforna : d.enforna,
+    primeira: porSemana ? d.semanaPrimeira : d.primeiraDia, segunda: porSemana ? d.semanaSegunda : d.segundaDia };
+  serie.prontos = serie.primeira.map((v, i) => Math.round(((v || 0) + (serie.segunda[i] || 0)) * 10) / 10);
+
+  // ---- Always visible: small trend in each card and the three main charts ----
+  const sparks = { azul: [serie.maromba, cor.azul], laranja: [serie.enforna, cor.laranja], verde: [serie.primeira, cor.verde], amarelo: [serie.segunda, "#e0b03a"],
+    fornadas: [d.ocupacaoFornadas, "#0a1fa8"] };
+  const desenharSparks = () => document.querySelectorAll("[data-spark]").forEach(caixa => {
+    const [dados, c] = sparks[caixa.dataset.spark] || [];
+    if (!dados) { caixa.hidden = true; return; }
+    const semNada = vazio(dados), barras = caixa.dataset.spark === "fornadas" && !semNada;
+    const linha = semNada ? [0, 0] : dados;
+    new Chart(caixa.querySelector("canvas"), { type: barras ? "bar" : "line",
+      data: { labels: linha.map((_, i) => i), datasets: [{ data: linha, borderColor: semNada ? "#d5d9ea" : c, borderDash: semNada ? [4, 4] : [], backgroundColor: barras ? c + "cc" : degrade(c, .35),
+        fill: !barras && !semNada, borderWidth: 2, borderRadius: 3, tension: .2, maxBarThickness: 14 }] },
+      options: { responsive: true, maintainAspectRatio: false, animation: false, events: [], plugins: { legend: { display: false }, tooltip: { enabled: false } },
+        scales: { x: { display: false }, y: { display: false, beginAtZero: true, suggestedMax: semNada ? 1 : undefined } } } });
+  });
+  const principais = [
+    () => {
+      if (vazio(serie.maromba) && vazio(serie.enforna) && vazio(serie.prontos))
+        return semDados("c-evolucao", "Nenhum lançamento validado no período.", "Os volumes aparecem assim que o Gestor de Produção validar os lançamentos.");
+      const ajuda = document.querySelector("[data-evolucao-ajuda]");
+      if (ajuda) ajuda.textContent += porSemana ? " Somado por semana." : " Dia a dia, em milheiros.";
+      new Chart(canvas("c-evolucao"), { type: "bar", plugins: [valores], data: { labels: serie.rotulos, datasets: [
+          { label: "Tijolo cru (Maromba)", data: serie.maromba, backgroundColor: cor.azul, ...barra },
+          { label: "Entrou no forno (Enforna)", data: serie.enforna, backgroundColor: cor.laranja, ...barra },
+          ...(vazio(serie.prontos) ? [] : [{ type: "line", label: "Saiu pronto (1ª + 2ª)", data: serie.prontos, borderColor: cor.verde, backgroundColor: degrade(cor.verde), fill: true, pointRadius: 3, pointBackgroundColor: "#fff", pointBorderWidth: 2 }])] },
+        options: opcoes(" mil", { interaction: { mode: "index", intersect: false } }) });
+    },
+    () => {
+      const partes = [d.totalPrimeira, d.totalSegunda, d.totalCru];
+      if (vazio(partes)) return semDados("c-pizza-qualidade", "Nenhuma Desenforna validada no período.", "A divisão entre 1ª, 2ª e Cru aparece depois da primeira Desenforna validada.");
+      const soma = partes.reduce((a, b) => a + b, 0);
+      new Chart(canvas("c-pizza-qualidade"), { type: "doughnut", plugins: [centro([Math.round(d.totalPrimeira * 100 / soma) + "%", "de 1ª qualidade"])],
+        data: { labels: ["1ª qualidade", "2ª qualidade", "Cru"], datasets: [{ data: partes, backgroundColor: [cor.verde, cor.amarelo, cor.vermelho], borderColor: "#fff", borderWidth: 3, hoverOffset: 6 }] },
+        options: { responsive: true, maintainAspectRatio: false, cutout: "66%", plugins: { legend: legenda,
+          tooltip: { callbacks: { label: c => " " + c.label + ": " + numero(c.parsed) + " mil (" + Math.round(c.parsed * 100 / soma) + "%)" } } } } });
+    },
+    () => {
+      if (vazio(d.ocupacaoFornadas)) return semDados("c-ocupacao", "Nenhuma fornada ainda.", "Cada fornada aberta pelo Gestor de Produção vira uma barra.");
+      new Chart(canvas("c-ocupacao"), { type: "bar", plugins: [valores], data: { labels: d.fornadasTodas, datasets: [
+          { label: "Ocupação do forno", sufixo: "%", data: d.ocupacaoFornadas, backgroundColor: d.ocupacaoFornadas.map(v => v >= 90 ? cor.azul : v >= 60 ? "#5a74e0" : cor.azulClaro), ...barra }] },
+        options: opcoes("%", { plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => " " + numero(c.parsed.y) + "% das linhas" } } },
+          scales: { x: { ...eixoX, ticks: { autoSkip: false, maxRotation: 0 } }, y: eixoY("%", { max: 100 }) } }) });
+    }];
+
+  // ---- Tabs: drawn the first time each one opens ----
+  const empilhadoQualidade = (id, rotulos, primeira, segunda, cru) => new Chart(canvas(id), { type: "bar", data: { labels: rotulos, datasets: [
+      { label: "1ª qualidade", data: primeira, backgroundColor: cor.verde, borderRadius: 0, maxBarThickness: 26 },
+      { label: "2ª qualidade", data: segunda, backgroundColor: cor.amarelo, borderRadius: 0, maxBarThickness: 26 },
+      { label: "Cru", data: cru, backgroundColor: cor.vermelho, borderRadius: 0, maxBarThickness: 26 }] },
+    options: { indexAxis: "y", responsive: true, maintainAspectRatio: false,
+      plugins: { legend: legenda, tooltip: { callbacks: { label: c => " " + c.dataset.label + ": " + numero(c.parsed.x) + "%" } } },
+      scales: { x: { stacked: true, max: 100, grid: { color: cor.grade }, border: { display: false }, ticks: { callback: v => v + "%" } }, y: { stacked: true, grid: { display: false }, border: { display: false } } } } });
   const graficos = {
+    forno: () => {
+      if (vazio(d.horasEsquente) && vazio(d.horasQueima)) semDados("c-horas-fogo", "Nenhuma fornada com os horários do fogo marcados.", "Aparece quando o início do esquente e o fim da queima forem marcados.");
+      else new Chart(canvas("c-horas-fogo"), { type: "bar", data: { labels: d.fornadasTodas, datasets: [
+          { label: "Esquente", data: d.horasEsquente, backgroundColor: cor.amarelo, borderRadius: 0, maxBarThickness: 34 },
+          { label: "Queima", data: d.horasQueima, backgroundColor: cor.vermelho, borderRadius: { topLeft: 6, topRight: 6 }, maxBarThickness: 34 }] },
+        options: opcoes(" h", { scales: { x: { ...eixoX, stacked: true }, y: eixoY(" h", { stacked: true }) } }) });
+      if (vazio(d.velocidadeFornadas)) return semDados("c-velocidade", "Nenhuma fornada com o início do esquente e o fim da queima marcados.", "A velocidade é calculada pelas linhas da fornada e pelas horas de queima.");
+      new Chart(canvas("c-velocidade"), { type: "bar", plugins: [valores], data: { labels: d.fornadasTodas, datasets: [
+          { label: "Linhas por 24 h", data: d.velocidadeFornadas, backgroundColor: d.velocidadeFornadas.map(v => v == null ? cor.grade : v >= 13 ? cor.verde : v >= 10 ? cor.amarelo : cor.vermelho), ...barra },
+          { type: "line", label: "Normal (" + numero(d.velocidadeReferencia) + ")", data: d.fornadasTodas.map(() => d.velocidadeReferencia), borderColor: cor.texto, borderDash: [6, 6], borderWidth: 2, fill: false }] },
+        options: opcoes(" linhas") });
+    },
     qualidade: () => {
-      if (!d.fornadas.length) return semDados("c-tendencia", "Nenhuma fornada com Desenforna ainda.");
-      const media = d.qualidadeMedia;
-      new Chart(document.getElementById("c-tendencia"), { type: "line", data: { labels: d.fornadas, datasets: [
-          { label: "% de 1ª da fornada", data: d.primeira, borderColor: cor.verde, backgroundColor: cor.verde, pointRadius: 5, pointHoverRadius: 7, borderWidth: 3, tension: .25 },
-          { label: "Média das fornadas", data: d.fornadas.map(() => media), borderColor: cor.texto, borderDash: [6, 6], pointRadius: 0, borderWidth: 2 }] },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: legenda, tooltip: { callbacks: { label: c => c.dataset.label + ": " + numero(c.parsed.y) + "%" } } },
-          scales: { x: { grid: { display: false } }, y: { suggestedMin: 50, max: 100, ticks: { callback: v => v + "%" }, grid: { color: cor.grade } } } } });
+      if (!d.fornadas.length) {
+        semDados("c-tendencia", "Nenhuma fornada com Desenforna ainda.", "Cada fornada com Desenforna validada vira um ponto.");
+        semDados("c-qualidade-fornada", "Nenhuma fornada com Desenforna ainda.", "Mostra a divisão de 1ª, 2ª e Cru de cada fornada.");
+      } else {
+        new Chart(canvas("c-tendencia"), { type: "line", data: { labels: d.fornadas, datasets: [
+            { label: "% de 1ª da fornada", data: d.primeira, borderColor: cor.verde, backgroundColor: degrade(cor.verde), fill: true, pointRadius: 5, pointBackgroundColor: "#fff", pointBorderWidth: 3 },
+            { label: "Média das fornadas", data: d.fornadas.map(() => d.qualidadeMedia), borderColor: cor.texto, borderDash: [6, 6], borderWidth: 2, fill: false }] },
+          options: opcoes("%", { scales: { x: eixoX, y: eixoY("%", { beginAtZero: false, suggestedMin: 50, max: 100 }) } }) });
+        empilhadoQualidade("c-qualidade-fornada", d.fornadas, d.primeira, d.segunda, d.cru);
+      }
+      if (!d.formatosNomes.length) return semDados("c-formatos", "Nenhuma Desenforna validada no período.");
+      empilhadoQualidade("c-formatos", d.formatosNomes, d.formatoPrimeira, d.formatoSegunda, d.formatoCru);
     },
     dia: () => {
       const series = [d.maromba, d.enforna, d.primeiraDia, d.segundaDia];
-      if (series.every(s => !s || s.every(v => !v))) return semDados("c-dia", "Nenhum lançamento validado no período.");
-      const barra = { borderRadius: 4, maxBarThickness: 18, categoryPercentage: .8, barPercentage: .9 };
-      const grafico = new Chart(document.getElementById("c-dia"), { type: "bar", plugins: [valores], data: { labels: d.dias, datasets: [
-          { label: "Tijolo cru (Maromba)", data: d.maromba, backgroundColor: cor.azul, ...barra },
-          { label: "Enforna", data: d.enforna, backgroundColor: cor.laranja, ...barra },
-          { label: "1ª qualidade", data: d.primeiraDia, backgroundColor: cor.verde, ...barra },
-          { label: "2ª qualidade", data: d.segundaDia, backgroundColor: cor.amarelo, ...barra }] },
-        options: { responsive: true, maintainAspectRatio: false, layout: { padding: { top: 18 } }, interaction: { mode: "index", intersect: false },
-          plugins: { legend: legenda, tooltip: { callbacks: { label: c => c.dataset.label + ": " + numero(c.parsed.y) + " mil" } } },
-          scales: { x: { grid: { display: false } }, y: { beginAtZero: true, grid: { color: cor.grade }, ticks: { callback: v => v + " mil" } } } } });
-      document.querySelectorAll("[data-serie]").forEach(botao => botao.addEventListener("click", () => {
-        const qual = botao.dataset.serie;
-        document.querySelectorAll("[data-serie]").forEach(b => b.setAttribute("aria-pressed", b === botao ? "true" : "false"));
-        grafico.data.datasets.forEach((ds, i) => grafico.setDatasetVisibility(i, qual === "todas" || String(i) === qual));
-        grafico.update();
-      }));
+      if (series.every(vazio)) semDados("c-dia", "Nenhum lançamento validado no período.", "As barras aparecem quando os lançamentos forem validados.");
+      else {
+        const grafico = new Chart(canvas("c-dia"), { type: "bar", plugins: [valores], data: { labels: d.dias, datasets: [
+            { label: "Tijolo cru (Maromba)", data: d.maromba, backgroundColor: cor.azul, ...barra },
+            { label: "Enforna", data: d.enforna, backgroundColor: cor.laranja, ...barra },
+            { label: "1ª qualidade", data: d.primeiraDia, backgroundColor: cor.verde, ...barra },
+            { label: "2ª qualidade", data: d.segundaDia, backgroundColor: cor.amarelo, ...barra }] },
+          options: opcoes(" mil", { interaction: { mode: "index", intersect: false } }) });
+        document.querySelectorAll("[data-serie]").forEach(botao => botao.addEventListener("click", () => {
+          const qual = botao.dataset.serie;
+          document.querySelectorAll("[data-serie]").forEach(b => b.setAttribute("aria-pressed", b === botao ? "true" : "false"));
+          grafico.data.datasets.forEach((ds, i) => grafico.setDatasetVisibility(i, qual === "todas" || String(i) === qual));
+          grafico.update();
+        }));
+      }
+      if (vazio(d.patioMaromba) && vazio(d.patioEnforna)) semDados("c-semanas", "Nenhum lançamento validado no período.");
+      else new Chart(canvas("c-semanas"), { type: "bar", plugins: [valores], data: { labels: d.semanas, datasets: [
+          { label: "Maromba (tijolo cru)", data: d.patioMaromba, backgroundColor: cor.azul, ...barra },
+          { label: "Enforna (entrou no forno)", data: d.patioEnforna, backgroundColor: cor.laranja, ...barra }] }, options: opcoes(" mil") });
+      const acumular = lista => { let s = 0; return lista.map(v => Math.round((s += v || 0) * 10) / 10); };
+      const prontos = d.primeiraDia.map((v, i) => (v || 0) + (d.segundaDia[i] || 0));
+      if (vazio(d.maromba) && vazio(d.enforna) && vazio(prontos)) return semDados("c-acumulado", "Nenhum lançamento validado no período.");
+      new Chart(canvas("c-acumulado"), { type: "line", data: { labels: d.dias, datasets: [
+          { label: "Tijolo cru (Maromba)", data: acumular(d.maromba), borderColor: cor.azul, backgroundColor: degrade(cor.azul, .18), fill: true },
+          { label: "Enforna", data: acumular(d.enforna), borderColor: cor.laranja, backgroundColor: degrade(cor.laranja, .14), fill: true },
+          { label: "Desenforna (1ª + 2ª)", data: acumular(prontos), borderColor: cor.verde, backgroundColor: degrade(cor.verde, .14), fill: true }] },
+        options: opcoes(" mil", { interaction: { mode: "index", intersect: false } }) });
+    },
+    estoque: () => {
+      if (vazio(d.estoquePatio) && vazio(d.estoqueForno)) semDados("c-estoque", "Nenhuma contagem do pátio nem Status do Forno ainda.");
+      else new Chart(canvas("c-estoque"), { type: "bar", data: { labels: d.estoqueRotulos, datasets: [
+          { label: "Pronto no pátio", data: d.estoquePatio, backgroundColor: cor.azul, borderRadius: 0, maxBarThickness: 26 },
+          { label: "Assado no forno", data: d.estoqueForno, backgroundColor: cor.laranja, borderRadius: 0, maxBarThickness: 26 }] },
+        options: { indexAxis: "y", responsive: true, maintainAspectRatio: false,
+          plugins: { legend: legenda, tooltip: { callbacks: { label: c => " " + c.dataset.label + ": " + numero(c.parsed.x) + " mil" } } },
+          scales: { x: { stacked: true, beginAtZero: true, grid: { color: cor.grade }, border: { display: false }, ticks: { callback: v => numero(v) + " mil" } }, y: { stacked: true, grid: { display: false }, border: { display: false } } } } });
+      if (vazio(d.entrouFornadas) && vazio(d.saiuFornadas)) return semDados("c-entrou-saiu", "Nenhuma fornada ainda.");
+      new Chart(canvas("c-entrou-saiu"), { type: "bar", plugins: [valores], data: { labels: d.fornadasTodas, datasets: [
+          { label: "Entrou (Enforna)", data: d.entrouFornadas, backgroundColor: cor.laranja, ...barra },
+          { label: "Saiu (Desenforna)", data: d.saiuFornadas, backgroundColor: cor.verde, ...barra }] }, options: opcoes(" mil") });
     }
   };
-  // More charts in every tab (15/11/2026), drawn the first time the tab opens, like the two above.
-  const vazio = lista => !lista || !lista.length || lista.every(v => v == null || v === 0);
-  const opcoes = (sufixo, extra = {}) => ({ responsive: true, maintainAspectRatio: false, layout: { padding: { top: 16 } },
-    plugins: { legend: legenda, tooltip: { callbacks: { label: c => c.dataset.label + ": " + numero(c.parsed.y ?? 0) + sufixo } } },
-    scales: { x: { grid: { display: false } }, y: { beginAtZero: true, grid: { color: cor.grade }, ticks: { callback: v => v + sufixo } } }, ...extra });
-  const barra = { borderRadius: 4, maxBarThickness: 30 };
-  const canvas = id => document.getElementById(id);
-  // A 100% bar of 1st, 2nd and Cru, lying down, one per label.
-  const empilhadoQualidade = (id, rotulos, primeira, segunda, cru) => new Chart(canvas(id), { type: "bar", data: { labels: rotulos, datasets: [
-      { label: "1ª qualidade", data: primeira, backgroundColor: cor.verde, ...barra },
-      { label: "2ª qualidade", data: segunda, backgroundColor: cor.amarelo, ...barra },
-      { label: "Cru", data: cru, backgroundColor: cor.vermelho, ...barra }] },
-    options: { indexAxis: "y", responsive: true, maintainAspectRatio: false,
-      plugins: { legend: legenda, tooltip: { callbacks: { label: c => c.dataset.label + ": " + numero(c.parsed.x ?? 0) + "%" } } },
-      scales: { x: { stacked: true, max: 100, grid: { color: cor.grade }, ticks: { callback: v => v + "%" } }, y: { stacked: true, grid: { display: false } } } } });
-  const extras = {
-    forno: [
-      () => {
-        if (vazio(d.ocupacaoFornadas)) return semDados("c-ocupacao", "Nenhuma fornada ainda.");
-        new Chart(canvas("c-ocupacao"), { type: "bar", plugins: [valores], data: { labels: d.fornadasTodas, datasets: [
-            { label: "Ocupação do forno", data: d.ocupacaoFornadas, backgroundColor: d.ocupacaoFornadas.map(v => v >= 90 ? cor.azul : "#8da0ec"), ...barra }] },
-          options: opcoes("%", { scales: { x: { grid: { display: false } }, y: { beginAtZero: true, max: 100, grid: { color: cor.grade }, ticks: { callback: v => v + "%" } } } }) });
-      },
-      () => {
-        if (vazio(d.velocidadeFornadas)) return semDados("c-velocidade", "Nenhuma fornada com o início do esquente e o fim da queima marcados.");
-        new Chart(canvas("c-velocidade"), { type: "bar", data: { labels: d.fornadasTodas, datasets: [
-            { label: "Linhas por 24 h", data: d.velocidadeFornadas, backgroundColor: d.velocidadeFornadas.map(v => v == null ? cor.grade : v >= 13 ? cor.verde : v >= 10 ? cor.amarelo : cor.vermelho), ...barra },
-            { type: "line", label: "Normal (" + numero(d.velocidadeReferencia) + ")", data: d.fornadasTodas.map(() => d.velocidadeReferencia), borderColor: cor.texto, borderDash: [6, 6], pointRadius: 0, borderWidth: 2 }] },
-          options: opcoes(" linhas") });
-      }],
-    qualidade: [
-      () => {
-        const partes = [d.totalPrimeira, d.totalSegunda, d.totalCru];
-        if (vazio(partes)) return semDados("c-pizza-qualidade", "Nenhuma Desenforna validada no período.");
-        const soma = partes.reduce((a, b) => a + b, 0);
-        new Chart(canvas("c-pizza-qualidade"), { type: "doughnut", data: { labels: ["1ª qualidade", "2ª qualidade", "Cru"], datasets: [
-            { data: partes, backgroundColor: [cor.verde, cor.amarelo, cor.vermelho], borderColor: "#fff", borderWidth: 3 }] },
-          options: { responsive: true, maintainAspectRatio: false, cutout: "58%", plugins: { legend: { ...legenda, position: "right" },
-            tooltip: { callbacks: { label: c => c.label + ": " + numero(c.parsed) + " mil (" + Math.round(c.parsed * 100 / soma) + "%)" } } } } });
-      },
-      () => {
-        if (!d.fornadas.length) return semDados("c-qualidade-fornada", "Nenhuma fornada com Desenforna ainda.");
-        empilhadoQualidade("c-qualidade-fornada", d.fornadas, d.primeira, d.segunda, d.cru);
-      },
-      () => {
-        if (!d.formatosNomes.length) return semDados("c-formatos", "Nenhuma Desenforna validada no período.");
-        empilhadoQualidade("c-formatos", d.formatosNomes, d.formatoPrimeira, d.formatoSegunda, d.formatoCru);
-      }],
-    dia: [
-      () => {
-        if (vazio(d.patioMaromba) && vazio(d.patioEnforna)) return semDados("c-semanas", "Nenhum lançamento validado no período.");
-        new Chart(canvas("c-semanas"), { type: "bar", plugins: [valores], data: { labels: d.semanas, datasets: [
-            { label: "Maromba (tijolo cru)", data: d.patioMaromba, backgroundColor: cor.azul, ...barra },
-            { label: "Enforna (entrou no forno)", data: d.patioEnforna, backgroundColor: cor.laranja, ...barra }] }, options: opcoes(" mil") });
-      },
-      () => {
-        const acumular = lista => { let s = 0; return lista.map(v => Math.round((s += v || 0) * 10) / 10); };
-        const prontos = d.primeiraDia.map((v, i) => (v || 0) + (d.segundaDia[i] || 0));
-        if (vazio(d.maromba) && vazio(d.enforna) && vazio(prontos)) return semDados("c-acumulado", "Nenhum lançamento validado no período.");
-        const linha = cor => ({ borderColor: cor, backgroundColor: cor, pointRadius: 0, pointHoverRadius: 5, borderWidth: 3, tension: .2 });
-        new Chart(canvas("c-acumulado"), { type: "line", data: { labels: d.dias, datasets: [
-            { label: "Tijolo cru (Maromba)", data: acumular(d.maromba), ...linha(cor.azul) },
-            { label: "Enforna", data: acumular(d.enforna), ...linha(cor.laranja) },
-            { label: "Desenforna (1ª + 2ª)", data: acumular(prontos), ...linha(cor.verde) }] },
-          options: opcoes(" mil", { interaction: { mode: "index", intersect: false } }) });
-      }],
-    estoque: [
-      () => {
-        if (vazio(d.estoquePatio) && vazio(d.estoqueForno)) return semDados("c-estoque", "Nenhuma contagem do pátio nem Status do Forno ainda.");
-        new Chart(canvas("c-estoque"), { type: "bar", data: { labels: d.estoqueRotulos, datasets: [
-            { label: "Pronto no pátio", data: d.estoquePatio, backgroundColor: cor.azul, ...barra },
-            { label: "Assado no forno", data: d.estoqueForno, backgroundColor: cor.laranja, ...barra }] },
-          options: { indexAxis: "y", responsive: true, maintainAspectRatio: false,
-            plugins: { legend: legenda, tooltip: { callbacks: { label: c => c.dataset.label + ": " + numero(c.parsed.x ?? 0) + " mil" } } },
-            scales: { x: { stacked: true, beginAtZero: true, grid: { color: cor.grade }, ticks: { callback: v => v + " mil" } }, y: { stacked: true, grid: { display: false } } } } });
-      },
-      () => {
-        if (vazio(d.entrouFornadas) && vazio(d.saiuFornadas)) return semDados("c-entrou-saiu", "Nenhuma fornada ainda.");
-        new Chart(canvas("c-entrou-saiu"), { type: "bar", plugins: [valores], data: { labels: d.fornadasTodas, datasets: [
-            { label: "Entrou (Enforna)", data: d.entrouFornadas, backgroundColor: cor.laranja, ...barra },
-            { label: "Saiu (Desenforna)", data: d.saiuFornadas, backgroundColor: cor.verde, ...barra }] }, options: opcoes(" mil") });
-      }]
-  };
-  Object.keys(extras).forEach(aba => {
-    const original = graficos[aba];
-    graficos[aba] = () => { if (original) original(); extras[aba].forEach(desenhar => desenhar()); };
-  });
+  if (window.Chart) { desenharSparks(); principais.forEach(desenhar => desenhar()); }
   const salva = lembrar("painel-aba");
   abrirAba(salva && document.querySelector('[data-aba="' + salva + '"]') ? salva : "forno");
 

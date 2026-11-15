@@ -336,7 +336,6 @@ h3.block-title { margin: 22px 0 10px; }
 .day-chart { border: 1px solid var(--tn-line); border-radius: 14px; padding: 14px 16px; min-width: 0; }
 .dash-canvas { position: relative; height: 260px; }
 .dash-canvas.tall { height: 330px; }
-.dash-empty { color: var(--tn-muted); text-align: center; padding: 60px 10px; margin: 0; }
 .day-chart .notice { margin: 12px 0 0; }
 .day-side { border: 1px solid var(--tn-line); border-radius: 14px; padding: 16px 18px; }
 .day-side h3 { margin: 0; }
@@ -366,6 +365,19 @@ tr.is-inverted td { background: #fffbef; }
 .chart-card h3 { margin: 0; font-size: .98rem; }
 .chart-card .chart-help { margin: 2px 0 10px; color: var(--tn-muted); font-size: .8rem; }
 .chart-card .dash-canvas { height: 240px; }
+.chart-card { box-shadow: 0 1px 2px rgba(16, 24, 64, .04); }
+.chart-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+/* The three main charts right below the cards */
+.destaques { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-bottom: 20px; }
+.destaques .dash-canvas { height: 250px; }
+/* Small trend line inside each card */
+.kpi-spark { position: relative; height: 46px; margin: -4px 0 10px; }
+.kpi-spark[hidden] { display: none; }
+/* Empty chart: icon, what is missing and when it will appear */
+.dash-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; height: 100%; min-height: 160px; padding: 16px; text-align: center; color: var(--tn-muted); background: repeating-linear-gradient(0deg, transparent 0 39px, #f1f2f8 39px 40px); border-radius: 10px; }
+.dash-empty svg { width: 34px; height: 34px; stroke: #b8bfdc; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.dash-empty strong { color: #4b5272; font-size: .86rem; }
+.dash-empty span { font-size: .78rem; max-width: 300px; }
 .quality-side .dash-canvas { height: 200px; margin-top: 10px; }
 
 /* TV mode: dashboard only */
@@ -377,7 +389,7 @@ tr.is-inverted td { background: #fffbef; }
   .kiln-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .view-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .gauge-cards { grid-template-columns: minmax(0, 1fr); }
-  .quality-layout, .day-layout, .tables-layout, .chart-grid { grid-template-columns: minmax(0, 1fr); }
+  .quality-layout, .day-layout, .tables-layout, .chart-grid, .destaques { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 980px) {
   .stage-cards, .stock-cards { grid-template-columns: minmax(0, 1fr); }

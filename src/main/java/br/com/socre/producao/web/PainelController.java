@@ -219,10 +219,13 @@ public class PainelController {
         g.put("segundaDia", d.serie().stream().map(x -> mil(x.segunda())).toList());
         // RN19 by week: Maromba against Enforna.
         var semanas = new TreeMap<LocalDate, long[]>();
-        d.serie().forEach(x -> { var s = semanas.computeIfAbsent(x.data().with(DayOfWeek.MONDAY), k -> new long[2]); s[0] += x.maromba(); s[1] += x.enforna(); });
+        d.serie().forEach(x -> { var s = semanas.computeIfAbsent(x.data().with(DayOfWeek.MONDAY), k -> new long[4]);
+            s[0] += x.maromba(); s[1] += x.enforna(); s[2] += x.primeira(); s[3] += x.segunda(); });
         g.put("semanas", semanas.keySet().stream().map(x -> "sem. " + x.format(rotulo)).toList());
         g.put("patioMaromba", semanas.values().stream().map(x -> mil(x[0])).toList());
         g.put("patioEnforna", semanas.values().stream().map(x -> mil(x[1])).toList());
+        g.put("semanaPrimeira", semanas.values().stream().map(x -> mil(x[2])).toList());
+        g.put("semanaSegunda", semanas.values().stream().map(x -> mil(x[3])).toList());
         // Quality of the last loads, oldest first, from what was counted at the Desenforna.
         var fornadasComSaida = new ArrayList<>(d.porFornada().stream().filter(f -> f.primeira() != null).toList());
         Collections.reverse(fornadasComSaida);
@@ -252,6 +255,8 @@ public class PainelController {
         g.put("ocupacaoFornadas", todas.stream().map(f -> f.ocupacao() == null ? null : Math.min(100, f.ocupacao())).toList());
         g.put("velocidadeFornadas", todas.stream().map(f -> umaCasa(f.balanco().linhasPor24h())).toList());
         g.put("velocidadeReferencia", VELOCIDADE_REFERENCIA);
+        g.put("horasEsquente", todas.stream().map(f -> umaCasa(f.balanco().horasEsquente())).toList());
+        g.put("horasQueima", todas.stream().map(f -> umaCasa(f.balanco().horasQueima())).toList());
         g.put("entrouFornadas", todas.stream().map(f -> mil(f.balanco().tijolosEnfornados())).toList());
         g.put("saiuFornadas", todas.stream().map(f -> mil(f.balanco().tijolosDesenfornados())).toList());
         // What came out of the kiln in the period, in thousands, and the share of each quality per format.

@@ -55,6 +55,7 @@
       <h3 th:text="${k.titulo}"></h3>
       <p class="kpi-valor"><strong th:attr="data-soma=${k.soma},data-media=${k.media}" th:text="${k.soma}"></strong> <small th:attr="data-soma=${k.unidadeSoma},data-media=${k.unidadeMedia}" th:text="${k.unidadeSoma}"></small></p>
       <p class="kpi-detalhe" th:text="${k.detalhe}"></p>
+      <div class="kpi-spark" th:attr="data-spark=${k.tom}" aria-hidden="true"><canvas></canvas></div>
       <p class="kpi-comp" th:if="${k.seta != '='}" th:classappend="${k.bom == null ? 'is-neutro' : (k.bom ? 'is-bom' : 'is-ruim')}"><span th:text="${k.seta}"></span> <span th:attr="data-soma=${k.comparacaoSoma},data-media=${k.comparacaoMedia}" th:text="${k.comparacaoSoma}"></span></p>
       <div th:id="${'ajuda-kpi-' + st.index}" popover class="pop"><h3 th:text="${k.titulo}"></h3><p th:text="${k.ajuda}"></p>
         <p th:if="${k.seta != '='}">A etiqueta de baixo compara com o mesmo número de dias logo antes do período escolhido.</p>
@@ -65,10 +66,27 @@
       <h3>Fornadas fechadas</h3>
       <p class="kpi-valor"><strong th:text="${fornadasFechadas}"></strong> <small>no período</small></p>
       <p class="kpi-detalhe" th:text="${emAndamento.empty ? 'nenhuma em andamento' : emAndamento.size() + ' em andamento (' + #strings.listJoin(emAndamento.![fornada.numero + 'ª'], ' e ') + ')'}"></p>
+      <div class="kpi-spark" data-spark="fornadas" aria-hidden="true"><canvas></canvas></div>
       <p class="kpi-comp is-info" th:text="${comparacaoFornadas}"></p>
       <div id="ajuda-kpi-fornadas" popover class="pop"><h3>Fornadas fechadas</h3><p>Quantas fornadas o Gestor de Produção fechou no período. Uma fornada fecha quando sai a última linha do forno.</p><p>A etiqueta compara com o mês anterior (ou, se o período não for um mês, com o mesmo número de dias antes dele).</p></div>
     </article>
   </div>
+
+  <!-- The main charts, always visible right below the cards -->
+  <section class="destaques" aria-label="Gráficos principais">
+    <article class="chart-card destaque-largo">
+      <div class="chart-head"><div><h3>Produção no período</h3><p class="chart-help" data-evolucao-ajuda>Tijolo cru feito na Maromba, o que entrou no forno e o que saiu pronto (1ª + 2ª).</p></div></div>
+      <div class="dash-canvas"><canvas id="c-evolucao" role="img" aria-label="Maromba, Enforna e Desenforna ao longo do período"></canvas></div>
+    </article>
+    <article class="chart-card">
+      <div class="chart-head"><div><h3>Qualidade do que saiu do forno</h3><p class="chart-help">1ª, 2ª e Cru contados na Desenforna, no período.</p></div></div>
+      <div class="dash-canvas"><canvas id="c-pizza-qualidade" role="img" aria-label="Divisão entre 1ª qualidade, 2ª qualidade e Cru no período"></canvas></div>
+    </article>
+    <article class="chart-card">
+      <div class="chart-head"><div><h3>Ocupação das fornadas</h3><p class="chart-help">Quanto do forno cada fornada usou (% das linhas que cabem).</p></div></div>
+      <div class="dash-canvas"><canvas id="c-ocupacao" role="img" aria-label="Ocupação do forno em cada fornada"></canvas></div>
+    </article>
+  </section>
 
   <!-- Four detailed views, one at a time -->
   <section class="panel views" th:unless="${v.etapa != null and !v.verFornadas()}">
@@ -119,8 +137,8 @@
         </div>
       </div>
       <div class="chart-grid">
-        <section class="chart-card"><h3>Ocupação das últimas fornadas</h3><p class="chart-help">Quanto do forno cada fornada usou, em % das linhas que cabem.</p>
-          <div class="dash-canvas"><canvas id="c-ocupacao" role="img" aria-label="Ocupação do forno em cada fornada"></canvas></div></section>
+        <section class="chart-card"><h3>Duração do fogo por fornada</h3><p class="chart-help">Horas de esquente e de queima de cada fornada, pelos horários marcados.</p>
+          <div class="dash-canvas"><canvas id="c-horas-fogo" role="img" aria-label="Horas de esquente e de queima em cada fornada"></canvas></div></section>
         <section class="chart-card"><h3>Velocidade da queima por fornada</h3><p class="chart-help">Linhas queimadas a cada 24 horas. A linha tracejada é o normal (15).</p>
           <div class="dash-canvas"><canvas id="c-velocidade" role="img" aria-label="Linhas queimadas por 24 horas em cada fornada"></canvas></div></section>
       </div>
@@ -134,8 +152,8 @@
         <p>O normal é a barra ser quase toda verde. Quando o amarelo passa do verde, saiu mais 2ª do que 1ª: vale entender o que aconteceu naquela queima.</p>
         <p>Cru é o tijolo que saiu sem queimar o bastante: volta para a matéria-prima. No gráfico "A 1ª qualidade está melhorando?", cada ponto é uma fornada e a linha tracejada é a média das fornadas.</p></div>
       <div class="chart-grid">
-        <section class="chart-card"><h3>O que saiu do forno no período</h3><p class="chart-help">Milheiros de 1ª, 2ª e Cru contados na Desenforna.</p>
-          <div class="dash-canvas"><canvas id="c-pizza-qualidade" role="img" aria-label="Divisão entre 1ª qualidade, 2ª qualidade e Cru no período"></canvas></div></section>
+        <section class="chart-card"><h3>A 1ª qualidade está melhorando?</h3><p class="chart-help">Cada ponto é uma fornada; a linha tracejada é a média das fornadas.</p>
+          <div class="dash-canvas"><canvas id="c-tendencia" role="img" aria-label="Porcentagem de 1ª qualidade por fornada, com a média"></canvas></div></section>
         <section class="chart-card"><h3>1ª, 2ª e Cru em cada fornada</h3><p class="chart-help">Cada barra é uma fornada inteira (100%). Quanto mais verde, melhor a queima.</p>
           <div class="dash-canvas"><canvas id="c-qualidade-fornada" role="img" aria-label="Porcentagem de 1ª, 2ª e Cru em cada fornada"></canvas></div></section>
       </div>
@@ -166,8 +184,6 @@
             </div>
           </div>
 
-          <h3 class="block-title">A 1ª qualidade está melhorando?</h3>
-          <div class="dash-canvas"><canvas id="c-tendencia" role="img" aria-label="Porcentagem de 1ª qualidade por fornada, com a média"></canvas></div>
         </div>
 
         <aside class="quality-side">
