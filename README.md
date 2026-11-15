@@ -27,7 +27,7 @@ Aplicação web desenvolvida para um TCC, destinada ao registro, à conferência
 
 **Estoque e indicadores**
 - Estoque de tijolo assado: contagem do pátio lançada pelo Gestor de Produção e estoque no forno calculado pelas linhas assadas do último mapa.
-- Painel de indicadores só com lançamentos validados: cartões com comparação ao período anterior, velocímetros de qualidade, ocupação e velocidade da queima, gráficos em todas as abas: ocupação e velocidade da queima por fornada, divisão de 1ª, 2ª e Cru no período, por fornada e por formato, produção por dia, acumulado do período, pátio semana a semana, estoque assado e entrou x saiu por fornada. Modo tela cheia para TV e exportação em PDF.
+- Painel de indicadores só com lançamentos validados: cartões com comparação ao período anterior e mini gráfico da tendência; três gráficos fixos abaixo dos cartões (produção no período, qualidade 1ª/2ª/Cru e ocupação das fornadas); e, nas abas, duração do fogo e velocidade da queima por fornada, tendência da 1ª qualidade, 1ª/2ª/Cru por fornada e por formato, produção por dia, pátio semana a semana, acumulado do período, estoque assado e entrou x saiu por fornada. Modo tela cheia para TV e exportação em PDF.
 - Aviso de dias sem registro. Ausência de registro não vira produção zero.
 
 **Administração**
