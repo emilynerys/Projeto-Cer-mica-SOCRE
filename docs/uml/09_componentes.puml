@@ -1,10 +1,11 @@
 @startuml
+' Revisado em 09/11/2026: módulo do forno e estoque assado; cadastro de unidades adiado.
 !pragma layout smetana
 skinparam shadowing false
 skinparam componentStyle uml2
 skinparam defaultFontName Arial
 skinparam defaultFontSize 13
-title Componentes — organização lógica proposta para o MVP
+title Componentes — organização lógica do MVP
 
 package "Navegador" {
   component "Interface web responsiva\nColeta, consulta, dashboard e cadastros" as UI
@@ -12,11 +13,12 @@ package "Navegador" {
 
 package "Aplicação web em nuvem" {
   component "Entrada da aplicação / API\nRotas e respostas de erro" as API
-  component "Autenticação e autorização\nSessões, perfis e alcance por unidade" as Acesso
+  component "Autenticação e autorização\nLogin pelo nome, troca de senha,\nsessões, perfis e alcance por unidade" as Acesso
   component "Produção\nRegistro, correção, cancelamento,\nvalidação e fornadas" as Producao
-  component "Consulta operacional\nPróprios registros / todas as unidades" as Consulta
-  component "Visualização gerencial\nAgregações, milheiros e exportação" as BI
-  component "Cadastros\nUsuários, unidades, formatos, referências,\nmotivos, inventário e carga histórica" as Cadastros
+  component "Forno e estoque\nStatus do Forno e\nestoque assado" as Forno
+  component "Consulta operacional\nPróprios registros / todos, CSV" as Consulta
+  component "Visualização gerencial\nPainel, gráficos, milheiros e PDF" as BI
+  component "Cadastros\nUsuários, formatos, linhas do forno,\nmotivos, inventário e carga histórica" as Cadastros
   component "Auditoria\nEventos e diferenças imutáveis" as Auditoria
   component "Persistência\nConsultas, transações e restrições" as Persistencia
 }
@@ -26,6 +28,11 @@ database "Banco de dados relacional centralizado" as BD
 UI --> API : HTTPS
 API --> Acesso : autenticar e autorizar cada solicitação
 API --> Producao
+API --> Forno
+Forno --> Producao : fornadas em andamento\ne conferência das linhas
+Forno --> Auditoria : retratos e contagens
+Forno --> Persistencia
+BI --> Forno : estoque assado
 API --> Consulta
 API --> BI
 API --> Cadastros
@@ -55,7 +62,8 @@ note bottom of BD
   A aplicação pode ser um único sistema implantável.
   Banco protege unicidade inclusive sem fornada na Maromba;
   auditoria não permite atualização/exclusão pelos perfis do sistema.
-  Implementação atual: Java, Spring Boot e PostgreSQL;
-  provedor de nuvem ainda não definido.
+  Implementação atual: Java 21, Spring Boot, Thymeleaf,
+  Spring Security, Spring Session JDBC e PostgreSQL,
+  com migrations Flyway (V1 a V8).
 end note
 @enduml

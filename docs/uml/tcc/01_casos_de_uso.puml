@@ -1,0 +1,58 @@
+@startuml
+' Versão simplificada para o documento do TCC. A completa está em docs/uml/01_casos_de_uso.puml.
+!pragma layout smetana
+left to right direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+title Casos de uso — SOCRE
+
+actor "Usuário" as Usuario
+actor "Registro de\nProdução" as Registro
+actor "Gestor de\nProdução" as Gestor
+actor "Gestores\nGerais" as Gerais
+actor "Administrador" as Admin
+Usuario <|-- Registro
+Usuario <|-- Gestor
+Usuario <|-- Gerais
+Usuario <|-- Admin
+
+rectangle "SOCRE" {
+  usecase "Registrar produção" as Registrar
+  usecase "Corrigir ou cancelar\nlançamento" as Corrigir
+  usecase "Validar lançamentos" as Validar
+  usecase "Abrir e concluir fornada" as Fornada
+  usecase "Lançar Status do Forno\ne estoque assado" as Lancar
+  usecase "Consultar lançamentos" as Consultar
+  usecase "Consultar indicadores" as Indicadores
+  usecase "Exportar relatórios" as Exportar
+  usecase "Consultar estoque assado" as Estoque
+  usecase "Gerenciar usuários" as Usuarios
+  usecase "Manter cadastros\ne inventário inicial" as Cadastros
+  usecase "Entrar no sistema" as Login
+  usecase "Consultar fornadas\ne Status do Forno" as VerForno
+}
+
+Exportar .> Indicadores : <<extend>>
+
+Usuario -- Login
+Usuario -- VerForno
+Registro -- Registrar
+Registro -- Corrigir
+Registro -- Consultar
+Gestor -- Registrar
+Gestor -- Corrigir
+Gestor -- Validar
+Gestor -- Fornada
+Gestor -- Lancar
+Gestor -- Consultar
+Gestor -- Indicadores
+Gestor -- Estoque
+Gerais -- Indicadores
+Gerais -- Estoque
+Admin -- Consultar
+Admin -- Estoque
+Admin -- Usuarios
+Admin -- Cadastros
+@enduml

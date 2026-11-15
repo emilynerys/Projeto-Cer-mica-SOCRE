@@ -1,4 +1,5 @@
 @startuml
+' Revisado em 09/11/2026: lançamento do Gestor nasce Validado; Pendente impede concluir a fornada.
 !pragma layout smetana
 skinparam shadowing false
 skinparam defaultFontName Arial
@@ -11,9 +12,10 @@ state "Validado" as Validado
 state "Cancelado" as Cancelado
 
 [*] --> Pendente : registro confirmado\n[Registro de Produção autorizado; regras atendidas]\n/ gravar original e auditoria
+[*] --> Validado : registro confirmado\n[Gestor de Produção; regras atendidas]\n/ gravar original e auditoria (RN04)
 [*] --> Validado : importar carga histórica\n[Administrador; a partir de 13/08/2026]\n/ origem IMPORTADO e auditoria (RN22)
 Pendente --> Pendente : corrigir\n[autor da mesma unidade OU Gestor de Produção;\nmotivo informado (RN15)]\n/ aplicar regras e auditar antes/depois
-Pendente --> Validado : validar, um a um ou em lote\n[Gestor de Produção, todos os dias; regras atendidas]\n/ registrar validador, momento e auditoria
+Pendente --> Validado : validar, pelos lançamentos do dia ou em lote\n[Gestor de Produção, todos os dias; regras atendidas]\n/ registrar validador, momento e auditoria
 Validado --> Validado : corrigir\n[Gestor de Produção; motivo informado (RN15)]\n/ preservar situação e auditar antes/depois
 Pendente --> Cancelado : cancelar\n[autor da mesma unidade OU Gestor de Produção;\nmotivo informado (RN16)]\n/ registrar motivo, momento e auditoria
 Validado --> Cancelado : cancelar\n[Gestor de Produção; motivo informado (RN16)]\n/ registrar motivo, momento e auditoria
@@ -21,6 +23,7 @@ Cancelado --> [*]
 
 Pendente : Registro de Produção pode editar e cancelar os próprios registros da sua unidade.
 Pendente : Não integra indicadores oficiais nem o movimento do pátio (RN04, RN19).
+Pendente : Impede a conclusão da fornada até ser validado ou cancelado (RN08).
 Validado : Registro de Produção consulta, sem edição (RN11).
 Validado : Integra indicadores oficiais e o movimento do pátio (RN19).
 Cancelado : Estado final; permanece para consulta e auditoria.

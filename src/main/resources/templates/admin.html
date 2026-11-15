@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"><head th:replace="~{fragments/layout :: head('Administração')}"></head>
-<body><header th:replace="~{fragments/layout :: header}"></header><main class="container"><div class="page-heading"><div><p class="eyebrow">Administração</p><h1>Contas e cadastros</h1><p class="muted">Quem entra no sistema e os valores de referência da produção.</p></div><a class="button secondary" th:href="@{/admin/atividade}">Atividade recente</a></div>
+<body class="tema-novo"><header th:replace="~{fragments/layout :: header}"></header><main class="container"><div class="page-heading"><div><p class="eyebrow">Administração</p><h1>Contas e cadastros</h1><p class="muted">Quem entra no sistema e os valores de referência da produção.</p></div><a class="button secondary" th:href="@{/admin/atividade}">Atividade recente</a></div>
 <th:block th:replace="~{fragments/panorama :: quadros(${panorama})}"></th:block>
 <th:block th:replace="~{fragments/panorama :: aviso(${panorama}, true)}"></th:block>
 <div class="notice success" role="status" th:if="${sucesso}" th:text="${sucesso}"></div><div class="notice error" role="alert" th:if="${falha}" th:text="${falha}"></div>

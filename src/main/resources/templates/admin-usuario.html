@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"><head th:replace="~{fragments/layout :: head(${usuario == null ? 'Novo usuário' : 'Editar usuário'})}"></head>
-<body><header th:replace="~{fragments/layout :: header}"></header><main class="container narrow">
+<body class="tema-novo"><header th:replace="~{fragments/layout :: header}"></header><main class="container narrow">
   <a class="back-link" th:href="@{/admin}">← Voltar à administração</a>
   <div class="page-heading"><div><p class="eyebrow">Administração</p><h1 th:text="${usuario == null ? 'Novo usuário' : 'Editar usuário'}"></h1></div></div>
   <div class="notice error" role="alert" th:if="${mensagemErro}" th:text="${mensagemErro}"></div>

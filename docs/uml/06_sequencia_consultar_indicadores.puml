@@ -1,18 +1,20 @@
 @startuml
+' Revisado em 09/11/2026: painel com cartões, velocímetros e gráficos, ocupação por fornada,
+' estoque assado, modo TV e exportação implementados.
 skinparam shadowing false
 skinparam defaultFontName Arial
 skinparam defaultFontSize 13
 autonumber
 title Sequência — indicadores oficiais e dias sem registro
 
-actor "Gestor de Produção, Gestor Geral\nou Administrador" as Gestor
+actor "Gestor de Produção\nou Gestor Geral" as Gestor
 boundary "Dashboard" as Tela
 control "Aplicação / API" as API
 control "Autenticação e autorização" as Acesso
 control "Serviço de visualização\n(camada de apresentação)" as BI
 database "Banco relacional" as BD
 
-Gestor -> Tela : Selecionar unidade, período, etapa e formato
+Gestor -> Tela : Selecionar período (ou atalho), etapa e formato
 Tela -> API : Consultar indicadores(filtros)
 API -> Acesso : Validar sessão e permissão de consulta
 Acesso --> API : Perfil e alcance autorizado
@@ -46,23 +48,28 @@ else Gestor autorizado
     Ausência de lançamento não significa produção zero.
     Pendência de validação não significa ausência de registro.
   end note
-  opt RF28 implementado após definição do recorte
-    BI -> BD : Buscar capacidade positiva cadastrada da unidade
-    BD --> BI : Capacidade do forno em linhas
-    BI -> BI : Por dia e etapa: somar as linhas dos formatos;\ncalcular 100 x linhas movimentadas / capacidade
-    note right of BI
-      Proposta provisória por dia e etapa.
-      Não somar linhas de várias datas/etapas como ocupação atual.
-      Fluxo de movimentação não revela ocupação instantânea;
-      o recorte do indicador precisa ser confirmado.
-    end note
-  end
-  BI --> API : Séries, totais separados e datas sem registro
+  BI -> BD : Buscar as últimas fornadas com seu balanço\n(inventário + Enforna x Desenforna) e horários do fogo
+  BD --> BI : Linhas e tijolos por fornada e formato
+  BI -> BI : Por fornada: ocupação = 100 x linhas enfornadas / capacidade (RF28);\n% de 1ª, 2ª e Cru; velocidade da queima em linhas por 24 h
+  note right of BI
+    A ocupação é da fornada inteira, mesmo com filtro de formato.
+    Velocímetros: qualidade do período, ocupação da fornada que
+    recebe Enforna e velocidade da última queima medida,
+    coloridos pela média das próprias fornadas.
+  end note
+  BI -> BD : Buscar a última contagem do pátio e o último Status do Forno
+  BD --> BI : Estoque assado no pátio e linhas Assado no forno (RN24)
+  BI -> BI : Comparar cada total com o período anterior de mesmo tamanho
+  BI --> API : Cartões, séries dos gráficos, totais separados e datas sem registro
   API --> Tela : Resultado com filtros e momento da atualização
-  Tela --> Gestor : Indicadores e aviso textual com ícone/rótulo (RF33)
-  opt Exportação solicitada e funcionalidade implementada
-    Gestor -> Tela : Exportar relatório
-    Tela -> API : Solicitar PDF (RF27) ou CSV/XLS (RF21)
+  Tela --> Gestor : Cartões, velocímetros, gráficos, tabelas de detalhe\ne aviso de dias sem registro (RF33)
+  note over Tela
+    Modo tela cheia para TV: a tela se atualiza
+    sozinha a cada 5 minutos.
+  end note
+  opt Exportação solicitada
+    Gestor -> Tela : Exportar
+    Tela -> API : Solicitar PDF dos indicadores (RF27)\nou CSV dos lançamentos (RF21)
     API -> Acesso : Revalidar sessão e permissão
     Acesso --> API : Autorizar ou recusar
     alt Exportação autorizada

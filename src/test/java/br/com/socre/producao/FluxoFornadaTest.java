@@ -54,6 +54,12 @@ class FluxoFornadaTest {
         return f;
     }
     private Fornada recarregar(Fornada f) { return fornadas.consultar(f.getId(), gestor); }
+    /** RN21 (11/11/2026): both firing times are needed before closing a load. */
+    private void marcarFogo(Fornada f) {
+        var inicio = Instant.now().minus(Duration.ofDays(4));
+        fornadas.registrarMarco(f.getId(), gestor, recarregar(f).getVersao(), Fornada.Marco.INICIO_ESQUENTE, inicio);
+        fornadas.registrarMarco(f.getId(), gestor, recarregar(f).getVersao(), Fornada.Marco.FIM_QUEIMA, inicio.plus(Duration.ofHours(72)));
+    }
     private Fornada abrir() { return fornadas.abrirNova(unidade.getId(), gestor); }
 
     @Test void gestorAbreFornadaNumeradaNoMesEAteDuasEmAndamento() {
@@ -79,6 +85,9 @@ class FluxoFornadaTest {
         // A load with the Registro's records still Pending does not close.
         assertThatThrownBy(() -> fornadas.concluir(primeira.getId(), gestor, recarregar(primeira).getVersao())).hasMessageContaining("pendente");
         validarPendentes(primeira);
+        // Without the firing times it does not close either.
+        assertThatThrownBy(() -> fornadas.concluir(primeira.getId(), gestor, recarregar(primeira).getVersao())).hasMessageContaining("início do esquente");
+        marcarFogo(primeira);
         fornadas.concluir(primeira.getId(), gestor, recarregar(primeira).getVersao());
         assertThat(abrir().getNumero()).isEqualTo(3);
     }
@@ -127,6 +136,7 @@ class FluxoFornadaTest {
         assertThat(balanco.diferenca()).isEqualTo(3100 + 2400 - 4830);
         assertThatThrownBy(() -> fornadas.concluir(fornada.getId(), registro, recarregar(fornada).getVersao())).isInstanceOf(AccessDeniedException.class);
         validarPendentes(fornada);
+        marcarFogo(fornada);
         fornadas.concluir(fornada.getId(), gestor, recarregar(fornada).getVersao());
         assertThat(recarregar(fornada).isEmAndamento()).isFalse();
         // A concluded load takes no more Desenforna.

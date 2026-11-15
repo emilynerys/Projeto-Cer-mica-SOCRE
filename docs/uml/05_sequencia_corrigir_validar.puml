@@ -1,4 +1,5 @@
 @startuml
+' Revisado em 09/11/2026: validação agrupada por dia e bloqueios de linhas da RN14 na correção.
 skinparam shadowing false
 skinparam defaultFontName Arial
 skinparam defaultFontSize 13
@@ -38,7 +39,7 @@ else Perfil elegível
     API --> Tela : Informar problema; recarregar se houver conflito
   else Operação autorizada e versão atual
     Producao -> Producao : Revalidar campos, etapa, unidade e fornada
-    Producao -> Producao : Recalcular avisos (RN14) se quantidades/linhas mudaram
+    Producao -> Producao : Recalcular avisos (RN14) se quantidades/linhas mudaram;\nrecusar se aumentar linhas além do limite da fornada
     note right of Producao
       Proposta: permitir correção histórica mantendo fornada concluída.
       Se trocar fornada/unidade/etapa, conferir vínculo e exigir
@@ -79,7 +80,8 @@ note over Producao, BD
   Proposta adotada: correção de Validado pelo Gestor mantém Validado
   e atualiza os indicadores na próxima consulta/atualização.
   Cancelado é estado final: sai dos indicadores e do movimento do pátio,
-  sem exclusão física. A validação em lote (baixa prioridade) repete
-  a operação validar para cada lançamento, com auditoria própria.
+  sem exclusão física. O Gestor valida os lançamentos agrupados por dia,
+  numa janela da mesma página, ou em lote; cada lançamento validado
+  tem auditoria própria. Correção que não aumenta linhas é sempre aceita.
 end note
 @enduml

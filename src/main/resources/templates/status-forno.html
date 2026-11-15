@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"><head th:replace="~{fragments/layout :: head('Status do Forno')}"></head>
-<body><header th:replace="~{fragments/layout :: header}"></header><main class="container">
-  <div class="page-heading"><div><p class="eyebrow">Forno</p><h1>Status do Forno</h1><p class="muted">O forno linha por linha, como no papel do forneiro. O Gestor de Produção lança cada status novo.</p></div>
+<body class="tema-novo"><header th:replace="~{fragments/layout :: header}"></header><main class="container">
+  <div class="page-heading"><div><p class="eyebrow">Forno</p><h1>Status do Forno</h1></div>
     <div class="actions">
       <form method="get" th:action="@{/status-forno}" class="inline-form" th:if="${usuarioAtual.perfil.name() != 'REGISTRO_PRODUCAO' and unidades.size() > 1}"><label>Unidade<select name="unidade" data-auto-submit><option th:each="u : ${unidades}" th:value="${u.id}" th:text="${u.nome}" th:selected="${u.id == unidadeSelecionada}"></option></select></label><noscript><button class="button secondary" type="submit">Ver</button></noscript></form>
       <a th:if="${podeLancar and unidadeSelecionada != null}" class="button primary" th:href="@{/status-forno/novo(unidade=${unidadeSelecionada})}"><span aria-hidden="true">+</span> Lançar status</a>
@@ -15,7 +15,6 @@
   <section class="panel form-panel">
     <div class="section-heading flush"><h2 th:text="${'Status de ' + fmt.horario(atual.dataHora)}"></h2>
       <span class="badge" th:classappend="${atual.id == historico[0].id ? 'validated' : 'pending'}" th:text="${atual.id == historico[0].id ? 'Mais recente' : 'Status anterior'}"></span></div>
-    <p class="field-help">Lançado por <strong th:text="${atual.autor.nome}"></strong>.</p>
     <p class="field-help" th:unless="${atual.fornadas.empty}">Fornadas em andamento neste mapa: <strong th:text="${#strings.listJoin(atual.fornadas.![identificacao], ' e ')}"></strong>.</p>
     <p class="kiln-note" th:if="${atual.observacao != null}" th:text="${atual.observacao}"></p>
 
@@ -24,7 +23,6 @@
       <th:block th:unless="${conferencia.fornadas.isEmpty()}">
         <div class="notice" th:classappend="${conferencia.bate() ? 'success' : 'warning'}" role="status"><span th:text="${conferencia.mensagem()}"></span>
           <ul th:unless="${conferencia.bate()}"><li th:each="l : ${conferencia.formatos}" th:unless="${l.bate()}" th:text="|${l.formato.sigla}: ${l.pelasFornadas} pelas fornadas, ${l.noMapa} no mapa|"></li></ul></div>
-        <p class="field-help">Fornadas no forno: <span th:text="${conferencia.fornadasNoForno()}"></span>. A conta usa tudo o que já foi lançado até agora, e o mapa é o papel da data acima.</p>
       </th:block>
     </div>
 
@@ -48,7 +46,7 @@
       </table></div>
 
       <div class="kiln-side-panel">
-        <h3>Resumo</h3>
+        <h3>Resumo <button type="button" class="info" popovertarget="ajuda-resumo-forno" aria-label="Mais informações">i</button></h3>
         <div class="table-wrap"><table class="kiln-summary"><thead><tr><th scope="col">Situação</th><th scope="col" th:each="pf : ${resumo.formatos}" th:text="${pf.formato.sigla}"></th><th scope="col">Total</th></tr></thead><tbody>
           <tr th:each="e : ${estados}"><th scope="row"><span class="kiln-state" th:attr="data-estado=${e}" th:text="${e.letra}"></span> <span th:text="${e.descricao}"></span></th>
             <td th:each="pf : ${resumo.formatos}" th:attr="data-label=${pf.formato.sigla}" th:text="${fmt.inteiro(pf.tijolos(e))}"></td>
@@ -56,7 +54,7 @@
           <tr class="total-row"><th scope="row">Soma</th><td th:each="pf : ${resumo.formatos}" th:attr="data-label=${pf.formato.sigla}" th:text="${fmt.inteiro(pf.total())}"></td>
             <td data-label="Total" th:text="${fmt.inteiro(resumo.total())}"></td></tr>
         </tbody></table></div>
-        <p class="field-help"><span th:text="${resumo.vazias}"></span> <span th:text="${resumo.vazias == 1 ? 'linha vazia' : 'linhas vazias'}"></span> (V). Quantidades em tijolos, pela referência de cada formato.</p>
+        <p id="ajuda-resumo-forno" popover class="pop"><span th:text="${resumo.vazias}"></span> <span th:text="${resumo.vazias == 1 ? 'linha vazia' : 'linhas vazias'}"></span> (V). Quantidades em tijolos, pela referência de cada formato. Lançado por <strong th:text="${atual.autor.nome}"></strong>.</p>
       </div>
     </div>
   </section>

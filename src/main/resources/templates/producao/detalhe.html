@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"><head th:replace="~{fragments/layout :: head('Conferir registro')}"></head>
-<body><header th:replace="~{fragments/layout :: header}"></header><main class="container narrow">
+<body class="tema-novo"><header th:replace="~{fragments/layout :: header}"></header><main class="container narrow">
   <a class="back-link" th:href="@{/producao}">← Voltar aos registros</a>
   <div class="notice success" role="status" th:if="${param.salvo}"><strong>Registrado com sucesso.</strong> Os dados estão salvos e podem ser conferidos abaixo.</div>
   <div class="notice success" role="status" th:if="${sucesso}" th:text="${sucesso}"></div><div class="notice error" role="alert" th:if="${falha}" th:text="${falha}"></div>

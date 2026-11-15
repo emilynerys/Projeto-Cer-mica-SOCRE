@@ -242,58 +242,111 @@ if (kilnForm) {
   });
 }
 
-// Indicadores: charts drawn from the JSON block of the page; the chart library is loaded only there.
+// Bars drawn with CSS: the width comes from data-largura, because the page cannot carry inline styles.
+document.querySelectorAll("[data-largura]").forEach(el => {
+  const valor = Math.max(0, Math.min(100, Number(el.dataset.largura) || 0));
+  if (el.classList.contains("bar-mark")) el.style.left = valor + "%"; else el.style.width = valor + "%";
+});
+
+// Small preferences of each person (sum or average, open tab); the page works the same without them.
+const lembrar = (chave, valor) => { try { if (valor === undefined) return localStorage.getItem(chave); localStorage.setItem(chave, valor); } catch (e) { return null; } return null; };
+
+// Fornadas: one load in progress at a time, and the rows per format can be hidden.
+(() => {
+  const abas = document.querySelectorAll("[data-fornada-tab]");
+  if (!abas.length) return;
+  const mostrar = id => {
+    abas.forEach(a => a.setAttribute("aria-selected", a.dataset.fornadaTab === id ? "true" : "false"));
+    document.querySelectorAll("[data-fornada]").forEach(s => { s.hidden = s.dataset.fornada !== id; });
+  };
+  abas.forEach(a => a.addEventListener("click", () => mostrar(a.dataset.fornadaTab)));
+  mostrar(abas[0].dataset.fornadaTab);
+})();
+document.querySelectorAll("[data-detalhar]").forEach(caixa => caixa.addEventListener("change", () =>
+  caixa.closest("[data-fornada]").querySelectorAll("[data-por-formato]").forEach(linha => { linha.hidden = !caixa.checked; })));
+
+// Indicadores: sum or daily average, the four views and the charts (the chart library is loaded only there).
 window.addEventListener("load", () => {
   const fonte = document.getElementById("dados-painel");
-  if (!fonte || !window.Chart) return;
+  if (!fonte) return;
   const d = JSON.parse(fonte.textContent);
-  const cor = { barro: "#a74123", verde: "#27604b", ambar: "#c98a1b", cinza: "#b9aea3", tinta: "#302b27", vazio: "#efe9e2" };
-  Chart.defaults.font.family = '"Segoe UI", Arial, sans-serif';
-  Chart.defaults.color = "#726a63";
-  const vazio = valores => !valores || valores.every(v => !v);
-  const semDados = (id, texto) => { const c = document.getElementById(id); if (c) c.closest("div").innerHTML = '<p class="dash-empty">' + texto + "</p>"; };
-  const numero = v => v.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
 
-  // Gauges: half doughnut; green when at or above the factory's own average, amber a little below, red well below.
-  const medidor = (id, valor, maximo, media, sufixo, neutro) => {
-    const alvo = document.querySelector('[data-gauge="' + id + '"]');
-    if (valor === null || valor === undefined) { alvo.textContent = "—"; semDados("g-" + id, "Sem dados ainda"); return; }
-    let preenchimento = cor.barro;
-    if (!neutro && media) preenchimento = valor >= media - 1 ? cor.verde : valor >= media - 5 ? cor.ambar : cor.barro;
-    alvo.textContent = numero(valor) + sufixo;
-    if (!neutro && media) document.querySelector('[data-gauge-nota="' + id + '"]').textContent += " · média das fornadas: " + numero(media) + sufixo;
-    new Chart(document.getElementById("g-" + id), {
-      type: "doughnut",
-      data: { datasets: [{ data: [Math.min(valor, maximo), Math.max(maximo - valor, 0)], backgroundColor: [preenchimento, cor.vazio], borderWidth: 0 }] },
-      options: { rotation: -90, circumference: 180, cutout: "72%", responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { enabled: false } } }
-    });
+  const modos = document.querySelectorAll("[data-modo]");
+  const aplicarModo = modo => {
+    modos.forEach(b => b.setAttribute("aria-pressed", b.dataset.modo === modo ? "true" : "false"));
+    document.querySelectorAll("[data-soma]").forEach(el => { el.textContent = modo === "media" ? el.dataset.media : el.dataset.soma; });
+    lembrar("painel-modo", modo);
   };
-  medidor("qualidade", d.qualidade, 100, d.qualidadeMedia, "%", false);
-  medidor("ocupacao", d.ocupacao, Math.max(100, d.ocupacao || 0), null, "%", true);
-  medidor("velocidade", d.velocidade, Math.max(15, (d.velocidade || 0) * 1.3), d.velocidadeMedia, "", false);
+  modos.forEach(b => b.addEventListener("click", () => aplicarModo(b.dataset.modo)));
+  if (lembrar("painel-modo") === "media") aplicarModo("media");
 
-  const eixo = { grid: { color: "#f1ece6" }, ticks: { precision: 0 } };
-  const base = { responsive: true, maintainAspectRatio: false, interaction: { mode: "index", intersect: false }, plugins: { legend: { position: "bottom", labels: { boxWidth: 12 } } } };
-  if (vazio(d.maromba) && vazio(d.enforna) && vazio(d.desenforna)) semDados("c-producao", "Nenhum lançamento validado no período.");
-  else new Chart(document.getElementById("c-producao"), { type: "line", data: { labels: d.dias, datasets: [
-      { label: "Maromba", data: d.maromba, borderColor: cor.cinza, backgroundColor: cor.cinza, cubicInterpolationMode: "monotone", pointRadius: 2 },
-      { label: "Enforna", data: d.enforna, borderColor: cor.barro, backgroundColor: cor.barro, cubicInterpolationMode: "monotone", pointRadius: 2 },
-      { label: "Desenforna (1ª + 2ª)", data: d.desenforna, borderColor: cor.verde, backgroundColor: cor.verde, cubicInterpolationMode: "monotone", pointRadius: 2 }] },
-    options: { ...base, scales: { x: { grid: { display: false } }, y: { ...eixo, beginAtZero: true } } } });
-  if (!d.fornadas.length) semDados("c-qualidade", "Nenhuma fornada com Desenforna ainda.");
-  else new Chart(document.getElementById("c-qualidade"), { type: "bar", data: { labels: d.fornadas, datasets: [
-      { label: "1ª", data: d.primeira, backgroundColor: cor.verde }, { label: "2ª", data: d.segunda, backgroundColor: cor.ambar }, { label: "Cru", data: d.cru, backgroundColor: cor.barro }] },
-    options: { ...base, scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, max: 100, beginAtZero: true, ticks: { callback: v => v + "%" }, grid: eixo.grid } } } });
-  if (vazio(d.patioMaromba) && vazio(d.patioEnforna)) semDados("c-patio", "Nenhum lançamento validado no período.");
-  else new Chart(document.getElementById("c-patio"), { type: "bar", data: { labels: d.semanas, datasets: [
-      { label: "Maromba", data: d.patioMaromba, backgroundColor: cor.cinza }, { label: "Enforna", data: d.patioEnforna, backgroundColor: cor.barro }] },
-    options: { ...base, scales: { x: { grid: { display: false } }, y: { ...eixo, beginAtZero: true } } } });
-  if (vazio(d.estoquePatio) && vazio(d.estoqueForno)) semDados("c-estoque", "Nenhum estoque contado ainda.");
-  else new Chart(document.getElementById("c-estoque"), { type: "bar", data: { labels: d.estoqueRotulos, datasets: [
-      { label: "No pátio", data: d.estoquePatio, backgroundColor: cor.verde }, { label: "No forno", data: d.estoqueForno, backgroundColor: cor.barro }] },
-    options: { ...base, indexAxis: "y", scales: { x: { stacked: true, ...eixo, beginAtZero: true }, y: { stacked: true, grid: { display: false } } } } });
+  const desenhados = {};
+  const abas = document.querySelectorAll("[data-aba]");
+  const abrirAba = nome => {
+    abas.forEach(b => b.setAttribute("aria-selected", b.dataset.aba === nome ? "true" : "false"));
+    document.querySelectorAll("[data-painel-aba]").forEach(v => { v.hidden = v.dataset.painelAba !== nome; });
+    lembrar("painel-aba", nome);
+    if (window.Chart && !desenhados[nome] && graficos[nome]) { desenhados[nome] = true; graficos[nome](); }
+  };
+  abas.forEach(b => b.addEventListener("click", () => abrirAba(b.dataset.aba)));
+  document.querySelectorAll("[data-ir-aba]").forEach(b => b.addEventListener("click", () => {
+    abrirAba(b.dataset.irAba);
+    document.querySelector(".views")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }));
+
+  const cor = { roxo: "#5646e0", laranja: "#f0a03c", verde: "#1f9d6a", amarelo: "#f2c14e", vermelho: "#e45b67", grade: "#efeef7", texto: "#6e6a8a" };
+  const numero = v => v.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+  const semDados = (id, texto) => { const c = document.getElementById(id); if (c) c.closest("div").innerHTML = '<p class="dash-empty">' + texto + "</p>"; };
+  if (window.Chart) {
+    Chart.defaults.font.family = '"Inter", "Segoe UI Variable Text", "Segoe UI", sans-serif';
+    Chart.defaults.color = cor.texto;
+  }
+  // The value of each bar written above it, so nobody needs to read the axis.
+  const valores = { id: "valores", afterDatasetsDraw(chart) {
+    const visiveis = chart.data.datasets.filter((ds, i) => !chart.getDatasetMeta(i).hidden).length;
+    if (chart.data.labels.length * visiveis > 70) return;
+    const { ctx } = chart; ctx.save(); ctx.font = "600 11px " + Chart.defaults.font.family; ctx.fillStyle = "#3d3962"; ctx.textAlign = "center";
+    chart.data.datasets.forEach((ds, i) => {
+      const meta = chart.getDatasetMeta(i);
+      if (meta.hidden) return;
+      meta.data.forEach((barra, j) => { const v = ds.data[j]; if (v) ctx.fillText(numero(v), barra.x, barra.y - 5); });
+    });
+    ctx.restore();
+  } };
+  const legenda = { position: "bottom", labels: { boxWidth: 9, boxHeight: 9, usePointStyle: true, pointStyle: "rectRounded" } };
+  const graficos = {
+    qualidade: () => {
+      if (!d.fornadas.length) return semDados("c-tendencia", "Nenhuma fornada com Desenforna ainda.");
+      const media = d.qualidadeMedia;
+      new Chart(document.getElementById("c-tendencia"), { type: "line", data: { labels: d.fornadas, datasets: [
+          { label: "% de 1ª da fornada", data: d.primeira, borderColor: cor.verde, backgroundColor: cor.verde, pointRadius: 5, pointHoverRadius: 7, borderWidth: 3, tension: .25 },
+          { label: "Média das fornadas", data: d.fornadas.map(() => media), borderColor: cor.texto, borderDash: [6, 6], pointRadius: 0, borderWidth: 2 }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: legenda, tooltip: { callbacks: { label: c => c.dataset.label + ": " + numero(c.parsed.y) + "%" } } },
+          scales: { x: { grid: { display: false } }, y: { suggestedMin: 50, max: 100, ticks: { callback: v => v + "%" }, grid: { color: cor.grade } } } } });
+    },
+    dia: () => {
+      const series = [d.maromba, d.enforna, d.primeiraDia, d.segundaDia];
+      if (series.every(s => !s || s.every(v => !v))) return semDados("c-dia", "Nenhum lançamento validado no período.");
+      const barra = { borderRadius: 4, maxBarThickness: 18, categoryPercentage: .8, barPercentage: .9 };
+      const grafico = new Chart(document.getElementById("c-dia"), { type: "bar", plugins: [valores], data: { labels: d.dias, datasets: [
+          { label: "Tijolo cru (Maromba)", data: d.maromba, backgroundColor: cor.roxo, ...barra },
+          { label: "Enforna", data: d.enforna, backgroundColor: cor.laranja, ...barra },
+          { label: "1ª qualidade", data: d.primeiraDia, backgroundColor: cor.verde, ...barra },
+          { label: "2ª qualidade", data: d.segundaDia, backgroundColor: cor.amarelo, ...barra }] },
+        options: { responsive: true, maintainAspectRatio: false, layout: { padding: { top: 18 } }, interaction: { mode: "index", intersect: false },
+          plugins: { legend: legenda, tooltip: { callbacks: { label: c => c.dataset.label + ": " + numero(c.parsed.y) + " mil" } } },
+          scales: { x: { grid: { display: false } }, y: { beginAtZero: true, grid: { color: cor.grade }, ticks: { callback: v => v + " mil" } } } } });
+      document.querySelectorAll("[data-serie]").forEach(botao => botao.addEventListener("click", () => {
+        const qual = botao.dataset.serie;
+        document.querySelectorAll("[data-serie]").forEach(b => b.setAttribute("aria-pressed", b === botao ? "true" : "false"));
+        grafico.data.datasets.forEach((ds, i) => grafico.setDatasetVisibility(i, qual === "todas" || String(i) === qual));
+        grafico.update();
+      }));
+    }
+  };
+  const salva = lembrar("painel-aba");
+  abrirAba(salva && document.querySelector('[data-aba="' + salva + '"]') ? salva : "forno");
 
   // TV mode: refreshes itself every 5 minutes.
   if (document.body.dataset.tv) setTimeout(() => location.reload(), 5 * 60 * 1000);
 });
-

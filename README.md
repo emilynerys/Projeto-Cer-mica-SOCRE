@@ -98,7 +98,7 @@ Executa JUnit, MockMvc e testes de integração com **PostgreSQL real em `socre_
 
 Os cenários verificam permissões, login e sessões persistentes, expiração e inativação, unicidade sob concorrência, repetição segura do envio, correção com controle de versão, validação, exclusão de pendentes dos totais, preservação da auditoria e rollback quando o histórico falha, além de fornadas, Enforna, Desenforna, Status do Forno, estoque, importação, cadastros, painel, PDF e CSV. Relatórios ficam em `target/surefire-reports`.
 
-A suíte contém **40 testes**: 16 de Maromba e acesso, 8 de fornadas, 13 das telas e 3 da política de sessão. A senha fixa no código dos testes é fictícia e exclusiva das contas criadas em `socre_test`; as contas de demonstração recebem outra senha, gerada localmente.
+A suíte contém **46 testes**: 16 de Maromba e acesso, 8 de fornadas, 13 das telas, 6 de segurança e 3 da política de sessão. Os resultados e a medição do tempo de resposta estão em [docs/RESULTADOS_TESTES.md](docs/RESULTADOS_TESTES.md); a conferência para publicar está em [docs/CONFERENCIA_NUVEM.md](docs/CONFERENCIA_NUVEM.md). A senha fixa no código dos testes é fictícia e exclusiva das contas criadas em `socre_test`; as contas de demonstração recebem outra senha, gerada localmente.
 
 Para gerar o JAR e também executar os testes, use `scripts/testar.ps1`, que executa o ciclo Maven `verify`. Para compilar sem testar:
 

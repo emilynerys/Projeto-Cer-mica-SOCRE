@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"><head th:replace="~{fragments/layout :: head('Registrar Enforna')}"></head>
-<body><header th:replace="~{fragments/layout :: header}"></header><main class="container narrow">
+<body class="tema-novo"><header th:replace="~{fragments/layout :: header}"></header><main class="container narrow">
   <a class="back-link" th:href="${registro == null} ? @{/lancamentos} : @{/producao/enforna/{id}(id=${registro.id})}">← Voltar</a>
   <div class="page-heading"><div><p class="eyebrow" th:text="${unidade.nome}"></p><h1 th:text="${registro == null ? 'Registrar Enforna' : 'Corrigir Enforna de ' + registro.formato.nome}"></h1><p class="muted" th:text="${registro == null ? 'Informe quantas linhas de cada formato entraram no forno.' : 'Cada formato tem um registro próprio. Aqui você corrige só este.'}"></p></div></div>
   <form th:action="${registro == null} ? @{/producao/enforna/nova} : @{/producao/enforna/{id}/editar(id=${registro.id})}" th:object="${form}" method="post" class="panel form-panel stack">

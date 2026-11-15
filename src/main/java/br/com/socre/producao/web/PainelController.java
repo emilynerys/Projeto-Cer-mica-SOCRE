@@ -37,7 +37,7 @@ public class PainelController {
             return variacao == null ? null : (variacao >= 0 ? "▲ " : "▼ ") + Math.round(Math.abs(variacao)) + " p.p.";
         }
     }
-    private static final int FORNADAS_NO_PAINEL = 4;
+    private static final int FORNADAS_NO_PAINEL = 6;
     private static final Map<String, String> ETAPAS = etapas();
     private static Map<String, String> etapas() {
         var mapa = new LinkedHashMap<String, String>();
@@ -60,11 +60,23 @@ public class PainelController {
         }
     }
     /** One day of the daily chart, in bricks; the stages are drawn side by side and never added (RN07). */
-    public record Ponto(LocalDate data, long maromba, long enforna, long desenforna) {}
+    public record Ponto(LocalDate data, long maromba, long enforna, long primeira, long segunda, long cru) {}
     /** A dashboard card: this period against the previous one of the same length. */
     public record Cartao(String nome, String valor, String detalhe, String tendencia, boolean melhorou) {}
-    /** RF20: a ready-made period, as a link that keeps the other filters. */
-    public record Atalho(String nome, LocalDate inicio, LocalDate fim) {}
+    /** RF20: a ready-made period, as a link that keeps the other filters; alerta flags a month with more 2nd than 1st quality. */
+    public record Atalho(String nome, LocalDate inicio, LocalDate fim, String alerta) {}
+    /** A card of the top row: the sum of the period and the daily average, each compared with the period before.
+     *  bom: true when the change is good news, false when it is bad news, null when there is nothing to judge. */
+    public record Kpi(String rotulo, String titulo, String tom, String soma, String media, String unidadeSoma, String unidadeMedia,
+            String detalhe, String comparacaoSoma, String comparacaoMedia, String seta, Boolean bom, String ajuda) {}
+    /** Desenforna yield of a format: bricks counted per line against the reference per line of the format. */
+    public record Rendimento(String formato, long linhas, long contados, Long porLinha, int referencia, Integer percentual,
+            Integer primeira, Integer segunda, Integer cru) {}
+    /** Share of 1st, 2nd and Cru in what came out of the kiln in a month (or in the chosen period). */
+    public record Mensal(String nome, long primeira, long segunda, long cru, Integer pPrimeira, Integer pSegunda, Integer pCru) {
+        public boolean inversao() { return segunda > primeira; }
+        public boolean vazio() { return primeira + segunda + cru == 0; }
+    }
     /** Everything the Indicadores screen and its PDF show for the same filters; diasSemRegistro is null across all units. */
     public record Indicadores(LocalDate inicio, LocalDate fim, UUID unidade, String etapa, UUID formato, List<Formato> formatos, List<Dia> diarios, Map<UUID, Long> totalPorFormato,
             long total, List<Etapas> etapas, Etapas etapasTotal, List<PorFornada> porFornada, List<LocalDate> diasSemRegistro, List<Ponto> serie) {
@@ -87,7 +99,12 @@ public class PainelController {
         long dias = java.time.temporal.ChronoUnit.DAYS.between(d.inicio(), d.fim()) + 1;
         var anterior = indicadores(d.inicio().minusDays(dias), d.inicio().minusDays(1), unidade, etapa, formato, p);
         model.addAttribute("cartoes", cartoes(d, anterior));
-        model.addAttribute("graficos", Json.de(graficos(d, unidade, p)));
+        // The kiln of the unit being looked at (the user's own when none is chosen).
+        var pn = panorama.de(unidade != null ? unidade : p.unidadeId());
+        var quadro = estoque.quadro(unidades.deTrabalho(unidade).getId());
+        resumo(model, d, anterior, unidade, pn, p);
+        model.addAttribute("quadro", quadro);
+        model.addAttribute("graficos", Json.de(graficos(d, quadro)));
         model.addAttribute("tv", tv);
         model.addAttribute("diarios", d.diarios()); model.addAttribute("inicio", d.inicio()); model.addAttribute("fim", d.fim());
         model.addAttribute("formatos", d.formatos()); model.addAttribute("totalPorFormato", d.totalPorFormato());
@@ -96,8 +113,8 @@ public class PainelController {
         model.addAttribute("porFornada", d.porFornada()); model.addAttribute("diasSemRegistro", d.diasSemRegistro());
         model.addAttribute("etapaSelecionada", d.etapa()); model.addAttribute("formatoSelecionado", formato);
         model.addAttribute("opcoesEtapa", ETAPAS); model.addAttribute("opcoesFormato", formatos.findAllByOrderByNome());
-        model.addAttribute("atalhos", atalhos(unidade));
-        model.addAttribute("panorama", panorama.de(p.unidadeId()));
+        model.addAttribute("atalhos", atalhos(unidade, formato, p));
+        model.addAttribute("panorama", pn);
         return "painel";
     }
     /** RF27: the screen as a file, with the same filters. */
@@ -165,11 +182,12 @@ public class PainelController {
             diasSemRegistro = inicio.isAfter(limite) ? List.of() : inicio.datesUntil(limite.plusDays(1)).filter(d -> !presentes.contains(d)).toList();
         }
         var porData = new TreeMap<LocalDate, long[]>();
-        for (var dia = inicio; !dia.isAfter(fim); dia = dia.plusDays(1)) porData.put(dia, new long[3]);
+        for (var dia = inicio; !dia.isAfter(fim); dia = dia.plusDays(1)) porData.put(dia, new long[5]);
         diarios.forEach(x -> porData.get(x.data())[0] += x.total());
         enfornados.stream().filter(e -> formato == null || e.getFormato().getId().equals(formato)).forEach(e -> porData.get(e.getData())[1] += e.getQuantidade());
-        desenfornados.stream().filter(x -> formato == null || x.getFormato().getId().equals(formato)).forEach(x -> porData.get(x.getData())[2] += x.getAcabado());
-        var serie = porData.entrySet().stream().map(e -> new Ponto(e.getKey(), e.getValue()[0], e.getValue()[1], e.getValue()[2])).toList();
+        desenfornados.stream().filter(x -> formato == null || x.getFormato().getId().equals(formato)).forEach(x -> {
+            var dia = porData.get(x.getData()); dia[2] += x.getPrimeira(); dia[3] += x.getSegunda(); dia[4] += x.getCru(); });
+        var serie = porData.entrySet().stream().map(e -> new Ponto(e.getKey(), e.getValue()[0], e.getValue()[1], e.getValue()[2], e.getValue()[3], e.getValue()[4])).toList();
         return new Indicadores(inicio, fim, unidade, etapa, formato, mostrados, diarios, totalPorFormato,
             totalPorFormato.values().stream().mapToLong(Long::longValue).sum(), etapas,
             etapas.stream().reduce(new Etapas("Total", 0, 0, 0, 0, 0, 0, 0), Etapas::somar), porFornada, diasSemRegistro, serie);
@@ -191,13 +209,14 @@ public class PainelController {
         return new Cartao(nome, FMT.milheiros(agora), "milheiros", tendencia, antes != 0 && agora >= antes);
     }
     /** What the charts draw, in thousands of bricks, read by app.js. */
-    private Map<String, Object> graficos(Indicadores d, UUID unidade, UsuarioAutenticado p) {
+    private Map<String, Object> graficos(Indicadores d, EstoqueService.Quadro q) {
         var g = new LinkedHashMap<String, Object>();
         var rotulo = java.time.format.DateTimeFormatter.ofPattern("dd/MM");
         g.put("dias", d.serie().stream().map(x -> x.data().format(rotulo)).toList());
         g.put("maromba", d.serie().stream().map(x -> mil(x.maromba())).toList());
         g.put("enforna", d.serie().stream().map(x -> mil(x.enforna())).toList());
-        g.put("desenforna", d.serie().stream().map(x -> mil(x.desenforna())).toList());
+        g.put("primeiraDia", d.serie().stream().map(x -> mil(x.primeira())).toList());
+        g.put("segundaDia", d.serie().stream().map(x -> mil(x.segunda())).toList());
         // RN19 by week: Maromba against Enforna.
         var semanas = new TreeMap<LocalDate, long[]>();
         d.serie().forEach(x -> { var s = semanas.computeIfAbsent(x.data().with(DayOfWeek.MONDAY), k -> new long[2]); s[0] += x.maromba(); s[1] += x.enforna(); });
@@ -220,7 +239,6 @@ public class PainelController {
         g.put("velocidade", velocidades.isEmpty() ? null : umaCasa(velocidades.getFirst()));
         g.put("velocidadeMedia", velocidades.isEmpty() ? null : umaCasa(velocidades.stream().mapToDouble(Double::doubleValue).average().orElse(0)));
         // Burnt brick stock: yard count and Assado lines of the last map.
-        var q = estoque.quadro(unidades.deTrabalho(unidade).getId());
         var rotulos = new ArrayList<String>(); var patio = new ArrayList<Double>(); var forno = new ArrayList<Double>();
         for (var l : q.linhas()) {
             rotulos.add(l.formato().getSigla() + " 1ª"); patio.add(mil(l.patioPrimeira() == null ? 0 : l.patioPrimeira())); forno.add(mil(l.forno()));
@@ -232,14 +250,20 @@ public class PainelController {
     private static double mil(long tijolos) { return Math.round(tijolos / 100.0) / 10.0; }
     private static Double umaCasa(Double v) { return v == null ? null : Math.round(v * 10) / 10.0; }
     /** Today, this week, this month and everything since the initial inventory (at most the one year the filter accepts). */
-    private List<Atalho> atalhos(UUID unidade) {
+    private List<Atalho> atalhos(UUID unidade, UUID formato, UsuarioAutenticado p) {
         var hoje = service.hoje();
+        var mesPassado = hoje.minusMonths(1).withDayOfMonth(1);
+        var fimMesPassado = hoje.withDayOfMonth(1).minusDays(1);
+        var qualidadeMesPassado = mensal(indicadores(mesPassado, fimMesPassado, unidade, null, formato, p), nomeMes(mesPassado));
+        String alerta = qualidadeMesPassado.inversao() ? "2ª maior que 1ª" : null;
         var umAno = hoje.minusYears(1);
         var desde = unidades.findAllByOrderByNome().stream().filter(u -> unidade == null || u.getId().equals(unidade))
             .flatMap(u -> inventarios.referencia(u.getId()).stream()).map(r -> LocalDate.ofInstant(r, RegistroApoio.FUSO))
             .min(Comparator.naturalOrder()).orElse(hoje.withDayOfYear(1));
-        return List.of(new Atalho("Hoje", hoje, hoje), new Atalho("Esta semana", hoje.with(DayOfWeek.MONDAY), hoje),
-            new Atalho("Este mês", hoje.withDayOfMonth(1), hoje), new Atalho("Acumulado", desde.isBefore(umAno) ? umAno : desde, hoje));
+        return List.of(new Atalho("Hoje", hoje, hoje, null), new Atalho("Esta semana", hoje.with(DayOfWeek.MONDAY), hoje, null),
+            new Atalho("Este mês (" + nomeMes(hoje) + ")", hoje.withDayOfMonth(1), hoje, null),
+            new Atalho("Mês passado (" + nomeMes(mesPassado) + ")", mesPassado, fimMesPassado, alerta),
+            new Atalho("Acumulado", desde.isBefore(umAno) ? umAno : desde, hoje, null));
     }
     /** The most recent loads of a unit, newest first, each compared with the one opened before it. */
     private List<PorFornada> ultimasFornadas(UUID unidade, String nome, int capacidade, UUID formato, UsuarioAutenticado p) {
@@ -263,4 +287,161 @@ public class PainelController {
         return new Balanco(b.fornada(), b.formatos().stream().filter(x -> x.formato().getId().equals(formato)).toList(), b.horasEsquente(), b.horasQueima(), b.queimaEstimada());
     }
     private static Double variacao(Double atual, Double anterior) { return atual == null || anterior == null ? null : atual - anterior; }
+
+    // ---- Comparisons of the Indicadores screen (decided on 11/11/2026: no targets, only comparisons with the factory's own past) ----
+
+    private static final Locale PT = Locale.forLanguageTag("pt-BR");
+    /** Reference speed given at the field visit of 06/10/2026: about 15 lines every 24 hours. */
+    static final double VELOCIDADE_REFERENCIA = 15.0;
+    private static String nomeMes(LocalDate dia) {
+        var nome = dia.getMonth().getDisplayName(java.time.format.TextStyle.FULL, PT);
+        return nome.substring(0, 1).toUpperCase(PT) + nome.substring(1);
+    }
+    /** "128,4" (thousands of bricks, one decimal). */
+    private static String umaCasaMil(double tijolos) {
+        var f = java.text.NumberFormat.getNumberInstance(PT); f.setMinimumFractionDigits(1); f.setMaximumFractionDigits(1);
+        return f.format(tijolos / 1000.0);
+    }
+    private static Integer pct(long parte, long todo) { return todo == 0 ? null : (int) Math.round(parte * 100.0 / todo); }
+    static Mensal mensal(Indicadores d, String nome) {
+        var t = d.etapasTotal();
+        return new Mensal(nome, t.primeira(), t.segunda(), t.cru(), t.percentual(t.primeira()), t.percentual(t.segunda()), t.percentual(t.cru()));
+    }
+    /** Everything the new screen adds: cards with sum and average, the summary sentence, kiln bars, yield, monthly quality and the loads table. */
+    private void resumo(Model model, Indicadores d, Indicadores anterior, UUID unidade, PanoramaService.Panorama pn, UsuarioAutenticado p) {
+        var hoje = service.hoje();
+        var ate = d.fim().isAfter(hoje) ? hoje : d.fim();
+        long dias = Math.max(1, java.time.temporal.ChronoUnit.DAYS.between(d.inicio(), ate) + 1);
+        long diasAnterior = Math.max(1, java.time.temporal.ChronoUnit.DAYS.between(anterior.inicio(), anterior.fim()) + 1);
+        var t = d.etapasTotal(); var a = anterior.etapasTotal();
+        long prontos = t.acabado();
+
+        // Loads closed in the period, and in the calendar month before the start of the period.
+        var mesAnterior = d.inicio().withDayOfMonth(1).minusMonths(1);
+        var todas = new ArrayList<Fornada>();
+        for (var u : unidades.findAllByOrderByNome()) if (unidade == null || u.getId().equals(unidade)) todas.addAll(fornadas.recentes(u.getId(), 80));
+        java.util.function.Function<Fornada, LocalDate> fechadaEm = f -> LocalDate.ofInstant(f.getConcluidaEm(), RegistroApoio.FUSO);
+        long fechadas = todas.stream().filter(f -> !f.isEmAndamento() && f.getConcluidaEm() != null
+            && !fechadaEm.apply(f).isBefore(d.inicio()) && !fechadaEm.apply(f).isAfter(d.fim())).count();
+        long fechadasMesAnterior = todas.stream().filter(f -> !f.isEmAndamento() && f.getConcluidaEm() != null
+            && YearMonth.from(fechadaEm.apply(f)).equals(YearMonth.from(mesAnterior))).count();
+        long fechadasAntes = todas.stream().filter(f -> !f.isEmAndamento() && f.getConcluidaEm() != null
+            && !fechadaEm.apply(f).isBefore(anterior.inicio()) && !fechadaEm.apply(f).isAfter(anterior.fim())).count();
+        // A calendar month is compared with the month before; any other period with the same number of days before it.
+        model.addAttribute("comparacaoFornadas", periodoEhMes(d)
+            ? nomeMes(mesAnterior) + " fechou " + fechadasMesAnterior + (fechadasMesAnterior == 1 ? " fornada" : " fornadas")
+            : fechadasAntes + (fechadasAntes == 1 ? " fechada" : " fechadas") + " no período anterior");
+
+        var kpis = new ArrayList<Kpi>();
+        if (d.verMaromba()) kpis.add(kpi("1. Maromba", "Tijolo cru", "roxo", d.total(), anterior.total(), dias, diasAnterior,
+            fmtInt(d.total()) + " tijolos crus", true,
+            "Tijolo cru que saiu da maromba no período. Ele ainda vai secar no pátio antes de ir para o forno."));
+        if (d.verEnforna()) kpis.add(kpi("2. Entrada no forno", "Enforna", "laranja", t.enforna(), a.enforna(), dias, diasAnterior,
+            fmtInt(t.enforna()) + " tijolos · " + t.linhasEnfornadas() + " linhas", true,
+            "Tijolo que entrou no forno para queimar, contado pelas linhas."));
+        if (d.verDesenforna()) {
+            kpis.add(kpi("3. Produto acabado", "1ª qualidade", "verde", t.primeira(), a.primeira(), dias, diasAnterior,
+                (pct(t.primeira(), prontos) == null ? "—" : pct(t.primeira(), prontos) + "%") + " dos prontos (1ª + 2ª)", true,
+                "Tijolo bom que saiu do forno. Quanto maior a porcentagem de 1ª, melhor foi a queima."));
+            kpis.add(kpi("4. Produto acabado", "2ª qualidade", "amarelo", t.segunda(), a.segunda(), dias, diasAnterior,
+                (pct(t.segunda(), prontos) == null ? "—" : pct(t.segunda(), prontos) + "%") + " dos prontos (1ª + 2ª)", false,
+                "Tijolo com defeito que ainda é vendido, por preço menor. Se a 2ª sobe, vale ver o que aconteceu na queima."));
+        }
+        model.addAttribute("kpis", kpis);
+        model.addAttribute("fornadasFechadas", fechadas);
+        model.addAttribute("fornadasMesAnterior", fechadasMesAnterior);
+        model.addAttribute("nomeMesAnterior", nomeMes(mesAnterior));
+        model.addAttribute("emAndamento", pn.abertas());
+        model.addAttribute("diasPeriodo", dias);
+
+        // Kiln: occupation of the load being filled, speed of the last measured firing, yield of the Desenforna.
+        var enchendo = pn.paraEnforna();
+        Integer linhasOcupadas = null; int capacidade = EnfornaService.capacidade(pn.unidade());
+        if (enchendo != null) linhasOcupadas = fornadas.balanco(enchendo.fornada().getId(), p).linhasEnfornadas();
+        model.addAttribute("enchendo", enchendo); model.addAttribute("linhasOcupadas", linhasOcupadas); model.addAttribute("capacidade", capacidade);
+        model.addAttribute("ocupacaoPct", linhasOcupadas == null || capacidade <= 0 ? null : Math.min(100, (int) Math.round(linhasOcupadas * 100.0 / capacidade)));
+        var medida = d.porFornada().stream().filter(f -> f.balanco().linhasPor24h() != null).findFirst().orElse(null);
+        Double velocidade = medida == null ? null : Math.round(medida.balanco().linhasPor24h() * 10) / 10.0;
+        model.addAttribute("velocidade", velocidade);
+        model.addAttribute("velocidadeFornada", medida == null ? null : medida.balanco().fornada().getIdentificacaoCurta());
+        model.addAttribute("velocidadeReferencia", VELOCIDADE_REFERENCIA);
+        model.addAttribute("velocidadePct", velocidade == null ? null : (int) Math.min(100, Math.round(velocidade * 100 / 20.0)));
+
+        var rendimentos = new ArrayList<Rendimento>();
+        for (int i = 0; i < d.formatos().size(); i++) {
+            var f = d.formatos().get(i); var e = d.etapas().get(i);
+            long contados = e.desenfornado();
+            Long porLinha = e.linhasDesenfornadas() == 0 ? null : Math.round((double) contados / e.linhasDesenfornadas());
+            Integer percentual = porLinha == null || f.getTijolosPorLinha() == 0 ? null : (int) Math.round(porLinha * 100.0 / f.getTijolosPorLinha());
+            rendimentos.add(new Rendimento(f.getNome(), e.linhasDesenfornadas(), contados, porLinha, f.getTijolosPorLinha(), percentual,
+                e.percentual(e.primeira()), e.percentual(e.segunda()), e.percentual(e.cru())));
+        }
+        model.addAttribute("rendimentos", rendimentos);
+        model.addAttribute("notaFormatos", notaFormatos(rendimentos));
+
+        // Quality: this period against the calendar month before it, and the most recent load where the 2nd passed the 1st.
+        var atual = mensal(d, periodoEhMes(d) ? nomeMes(d.inicio()) : "Período escolhido");
+        var passado = mensal(indicadores(mesAnterior, mesAnterior.withDayOfMonth(mesAnterior.lengthOfMonth()), unidade, null, d.formato(), p), nomeMes(mesAnterior));
+        model.addAttribute("qualidadeAtual", atual); model.addAttribute("qualidadePassada", passado);
+        var invertida = d.porFornada().stream().filter(f -> f.balanco().segunda() > f.balanco().primeira()).findFirst().orElse(null);
+        model.addAttribute("fornadaInvertida", invertida);
+        model.addAttribute("textoInversao", invertida == null ? null : textoInversao(invertida, d.porFornada()));
+
+        // One sentence that tells the period, for whoever does not want to read charts.
+        var frase = new StringBuilder("Status do Forno: " + pn.fase().substring(0, 1).toLowerCase(PT) + pn.fase().substring(1));
+        if (velocidade != null) frase.append(" (ritmo de ").append(String.format(PT, "%.1f", velocidade)).append(" linhas a cada 24 h)");
+        frase.append(". ");
+        frase.append(fechadas == 0 ? "Nenhuma fornada foi fechada no período" : fechadas == 1 ? "Foi fechada 1 fornada no período" : "Foram fechadas " + fechadas + " fornadas no período");
+        if (prontos > 0) frase.append(", e saíram do forno ").append(umaCasaMil(t.primeira())).append(" milheiros de 1ª qualidade (").append(pct(t.primeira(), prontos))
+            .append("%) e ").append(umaCasaMil(t.segunda())).append(" milheiros de 2ª qualidade (").append(pct(t.segunda(), prontos)).append("%)");
+        frase.append(".");
+        if (atual.inversao()) frase.append(" Atenção: saiu mais 2ª qualidade do que 1ª.");
+        model.addAttribute("sintese", frase.toString());
+    }
+    private static boolean periodoEhMes(Indicadores d) {
+        return d.inicio().getDayOfMonth() == 1 && YearMonth.from(d.inicio()).equals(YearMonth.from(d.fim()));
+    }
+    private static String fmtInt(long v) { return FMT.inteiro(v); }
+    private static Kpi kpi(String rotulo, String titulo, String tom, long atual, long antes, long dias, long diasAntes, String detalhe, boolean subirEhBom, String ajuda) {
+        double media = (double) atual / dias, mediaAntes = (double) antes / diasAntes;
+        long diff = atual - antes; double diffMedia = media - mediaAntes;
+        String seta = diff > 0 ? "▲" : diff < 0 ? "▼" : "=";
+        Boolean bom = diff == 0 || antes == 0 ? null : (diff > 0) == subirEhBom;
+        String cs, cm;
+        if (antes == 0 && atual == 0) { cs = "sem produção nos dois períodos"; cm = cs; seta = "="; }
+        else if (antes == 0) { cs = "período anterior sem produção"; cm = cs; seta = "="; }
+        else {
+            cs = (diff >= 0 ? "+" : "−") + umaCasaMil(Math.abs(diff)) + " mil vs. período anterior";
+            cm = (diffMedia >= 0 ? "+" : "−") + umaCasaMil(Math.abs(diffMedia)) + " mil/dia vs. período anterior";
+        }
+        return new Kpi(rotulo, titulo, tom, umaCasaMil(atual), umaCasaMil(media), "milheiros", "milheiros/dia", detalhe, cs, cm, seta, bom, ajuda);
+    }
+    private static String textoInversao(PorFornada f, List<PorFornada> todas) {
+        var b = f.balanco();
+        var texto = new StringBuilder("Na " + b.fornada().getIdentificacao() + ", a 2ª qualidade (" + umaCasaMil(b.segunda()) + " milheiros · " + pctD(f.segunda())
+            + ") foi maior que a 1ª qualidade (" + umaCasaMil(b.primeira()) + " milheiros · " + pctD(f.primeira()) + "), com "
+            + umaCasaMil(b.cru()) + " milheiros de Cru (" + pctD(f.cru()) + ").");
+        int i = todas.indexOf(f);
+        if (i > 0) {
+            var depois = todas.get(i - 1);
+            if (depois.primeira() != null && depois.balanco().primeira() >= depois.balanco().segunda())
+                texto.append(" Na fornada seguinte (").append(depois.balanco().fornada().getIdentificacao()).append("), a 1ª voltou a ").append(pctD(depois.primeira())).append(".");
+        }
+        texto.append(" Vale conversar com o forneiro sobre a lenha, o fogo e a umidade do tijolo dessa fornada.");
+        return texto.toString();
+    }
+    private static String pctD(Double v) { return v == null ? "—" : Math.round(v) + "%"; }
+    /** A plain comparison of the two formats, only when the numbers allow it. */
+    private static String notaFormatos(List<Rendimento> r) {
+        var com = r.stream().filter(x -> x.percentual() != null).toList();
+        if (com.size() < 2) return null;
+        var pior = com.stream().min(Comparator.comparing(Rendimento::percentual)).orElseThrow();
+        var melhor = com.stream().max(Comparator.comparing(Rendimento::percentual)).orElseThrow();
+        if (pior.percentual().equals(melhor.percentual())) return "Os formatos renderam o mesmo por linha no período.";
+        var texto = "O " + pior.formato() + " rendeu menos por linha (" + pior.percentual() + "% da referência) do que o "
+            + melhor.formato() + " (" + melhor.percentual() + "%)";
+        if (pior.segunda() != null && melhor.segunda() != null && pior.segunda() > melhor.segunda())
+            texto += " e teve mais 2ª qualidade (" + pior.segunda() + "% contra " + melhor.segunda() + "%)";
+        return texto + ". Pode ser quebra ou a linha levando menos tijolo do que a referência.";
+    }
 }

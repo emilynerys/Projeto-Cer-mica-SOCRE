@@ -1,11 +1,12 @@
 @startuml
+' Revisado em 09/11/2026: Gestor de Produção também registra; versão portátil para testes.
 !pragma layout smetana
 skinparam shadowing false
 skinparam defaultFontName Arial
 skinparam defaultFontSize 13
 title Implantação — acesso web e persistência em nuvem
 
-node "Dispositivo do Registro de Produção" as Celular <<device>> {
+node "Dispositivo de quem registra\n(Registro ou Gestor de Produção)" as Celular <<device>> {
   node "Navegador móvel" as BrowserRegistro <<executionEnvironment>> {
     artifact "Interface de coleta\ne Meus Registros" as Coleta
   }
@@ -51,5 +52,10 @@ note bottom of HostBD
   Sem acesso direto dos navegadores ao banco.
   Não requer servidor próprio na unidade fabril.
   Indicadores podem ter atraso conforme a plataforma.
+end note
+note top of HostApp
+  Para testes, existe também uma versão portátil para Windows:
+  aplicação, Java e PostgreSQL na mesma pasta, acessados
+  só pelo próprio computador, com dados locais.
 end note
 @enduml

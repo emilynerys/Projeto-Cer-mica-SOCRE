@@ -24,6 +24,12 @@
   .fk { background: #d9d9d9; color: #333; }
   .nk { visibility: hidden; }
   .t { color: #555; }
+  .tab.forno .h { background: #9dc3e6; }
+  .tab.forno .foot { background: #9dc3e6; }
+  .tab.ref .h, .tab.ref .foot { background: #eeeeee; }
+  h2 { font-size: 15px; margin: 28px 0 4px; }
+  #wrap2 { position: relative; transform-origin: 0 0; }
+  #canvas2 { position: relative; width: 1430px; }
   .card { font: bold 12px Tahoma, Verdana, Arial, sans-serif; fill: #111; }
   .legend { margin-top: 16px; font-size: 12px; color: #333; line-height: 1.7; }
 </style>
@@ -40,7 +46,16 @@
   <i>id_autor</i> e <i>id_validador</i> apontam para usuario. Em auditoria, <i>tabela</i> + <i>id_registro</i> dizem qual registro foi alterado (maromba, enforna, desenforna ou outro).<br>
   No inventario_inicial, o produto acabado (estado Acabado 1ª / Acabado 2ª) fica sem fornada, por isso ele também aponta para a unidade.<br>
   Colunas técnicas fora do desenho: <i>chave_envio</i> e <i>impressao_envio</i> nas três etapas (evitam gravar duas vezes o mesmo envio) e as tabelas de sessão do Spring.
-  Banco criado pela migração <i>V4__etapas_em_tabelas_proprias.sql</i>.
+  Banco criado pelas migrações V1 a V8: as etapas em tabelas próprias vêm da <i>V4</i>; o Status do Forno, da <i>V6</i>; o login pelo nome, a troca de senha, o estoque do pátio e o vínculo entre retrato e fornada, da <i>V8</i>.<br>
+  <i>enforna_concluida_em</i> é preenchida pelo sistema quando o Gestor de Produção abre a fornada seguinte. Em auditoria, <i>acao</i> também registra MARCO e CONCLUSAO da fornada e SENHA_REDEFINIDA.
+</div>
+<h2>Forno e estoque assado (V6 e V8)</h2>
+<p class="sub">Em azul, as tabelas do <b>Status do Forno</b> (retrato do forno linha a linha) e da <b>contagem do pátio</b> (estoque assado). Em cinza, tabelas do desenho acima. Retratos e contagens só recebem inserção: a correção é um novo registro.</p>
+<div id="wrap2"><div id="canvas2"><svg id="lines2"></svg></div></div>
+<div class="legend">
+  Em <i>status_forno_linha</i>, a linha vazia não tem formato nem estado. O estado CRU significa tijolo aguardando queima, e não o Cru da Desenforna.<br>
+  <i>status_forno_fornada</i> guarda quais fornadas estavam em andamento quando o retrato foi salvo.<br>
+  Estoque assado = última contagem do pátio (1ª e 2ª por formato) + linhas ASSADO do último retrato do forno, contadas como 1ª.
 </div>
 <script>
 const COL = [20, 310, 600, 890, 1180];
@@ -49,8 +64,8 @@ const tabelas = {
   unidade: [COL[0], RB, '', [
     ['pk','id','UUID'], ['','nome','VARCHAR(120)'], ['','linhas_forno','INTEGER'], ['','ativa','BOOLEAN']]],
   usuario: [COL[2], RA, '', [
-    ['pk','id','UUID'], ['fk','id_unidade','UUID'], ['','nome','VARCHAR(120)'], ['','email','VARCHAR(180)'],
-    ['','senha_hash','VARCHAR(100)'], ['','perfil','VARCHAR(30)'], ['','ativo','BOOLEAN'], ['','versao_acesso','INTEGER']]],
+    ['pk','id','UUID'], ['fk','id_unidade','UUID'], ['','nome','VARCHAR(120)'], ['','login','VARCHAR(180)'],
+    ['','senha_hash','VARCHAR(100)'], ['','trocar_senha','BOOLEAN'], ['','perfil','VARCHAR(30)'], ['','ativo','BOOLEAN'], ['','versao_acesso','INTEGER']]],
   auditoria: [COL[3], RA, '', [
     ['pk','id','UUID'], ['fk','id_usuario','UUID'], ['fk','id_motivo','UUID'], ['','tabela','VARCHAR(30)'],
     ['','id_registro','UUID'], ['','acao','VARCHAR(20)'], ['','data_hora','TIMESTAMP'], ['','antes','TEXT'],
@@ -158,11 +173,57 @@ texto(un.cx + 6, un.b + 15, '(1,1)'); texto(fo.cx - 54, fo.b + 15, '(0,n)');
 poly([[gapX, inv.t + 40], [inv.l, inv.t + 40]]);
 texto(inv.l - 4, inv.t + 56, '(0,n)', 'end');
 
+// Segundo desenho: forno e estoque assado.
+const tabelas2 = {
+  status_forno_linha: [COL[0], 20, 'forno', [
+    ['pk','id_status','UUID'], ['pk','linha','INTEGER'], ['fk','id_formato','UUID'],
+    ['','estado','VARCHAR(12)'], ['','quantidade','INTEGER']]],
+  status_forno: [COL[1], 20, 'forno', [
+    ['pk','id','UUID'], ['fk','id_unidade','UUID'], ['fk','id_autor','UUID'], ['','data_hora','TIMESTAMP'],
+    ['','observacao','VARCHAR(300)'], ['','criado_em','TIMESTAMP']]],
+  status_forno_fornada: [COL[2], 20, 'forno', [
+    ['pk','id_status','UUID'], ['pk','id_fornada','UUID']]],
+  fornada_ref: [COL[3], 20, 'ref', [
+    ['pk','id','UUID'], ['','(tabela fornada, acima)','']]],
+  estoque_patio_item: [COL[0], 240, 'forno', [
+    ['pk','id_estoque','UUID'], ['pk','id_formato','UUID'], ['','primeira','INTEGER'], ['','segunda','INTEGER']]],
+  estoque_patio: [COL[1], 240, 'forno', [
+    ['pk','id','UUID'], ['fk','id_unidade','UUID'], ['fk','id_autor','UUID'], ['','data','DATE'], ['','criado_em','TIMESTAMP']]],
+  referencias: [COL[2], 240, 'ref', [
+    ['','id_unidade → unidade',''], ['','id_autor → usuario',''], ['','id_formato → formato','']]],
+};
+const canvas2 = document.getElementById('canvas2');
+for (const [nome, [x, y, cls, campos]] of Object.entries(tabelas2)) {
+  const d = document.createElement('div');
+  d.className = 'tab ' + cls; d.id = nome; d.style.left = x + 'px'; d.style.top = y + 'px';
+  const titulo = nome === 'fornada_ref' ? 'fornada' : nome === 'referencias' ? 'demais chaves' : nome;
+  d.innerHTML = `<div class="h">${titulo}</div>` + campos.map(([k, c, t]) =>
+    `<div class="f"><span class="k ${k || 'nk'}">${k ? k.toUpperCase() : 'xx'}</span><span>${c}${t ? ': <span class="t">' + t + '</span>' : ''}</span></div>`
+  ).join('') + '<div class="foot"></div>';
+  canvas2.appendChild(d);
+}
+const svg2 = document.getElementById('lines2');
+const altura2 = Math.max(...Object.keys(tabelas2).map(n => B(n).b)) + 20;
+canvas2.style.height = altura2 + 'px';
+svg2.setAttribute('width', 1430); svg2.setAttribute('height', altura2);
+const liga = (a, b, ca, cb) => { const A = B(a), Bb = B(b), y = A.t + 40;
+  const p = document.createElementNS(NS, 'path');
+  p.setAttribute('d', `M${A.r} ${y} H${Bb.l}`); p.setAttribute('fill', 'none'); p.setAttribute('stroke', '#222'); p.setAttribute('stroke-width', '1.2');
+  svg2.appendChild(p);
+  for (const [x, yy, s, anc] of [[A.r + 4, y - 5, ca, 'start'], [Bb.l - 4, y + 16, cb, 'end']]) {
+    const t = document.createElementNS(NS, 'text'); t.setAttribute('x', x); t.setAttribute('y', yy); t.setAttribute('class', 'card');
+    t.setAttribute('text-anchor', anc); t.textContent = s; svg2.appendChild(t); } };
+liga('status_forno_linha', 'status_forno', '(1,n)', '(1,1)');
+liga('status_forno', 'status_forno_fornada', '(1,1)', '(0,n)');
+liga('status_forno_fornada', 'fornada_ref', '(0,n)', '(1,1)');
+liga('estoque_patio_item', 'estoque_patio', '(1,n)', '(1,1)');
+
 // Ajusta o desenho à largura da janela.
-const wrap = document.getElementById('wrap');
+const wrap = document.getElementById('wrap'), wrap2 = document.getElementById('wrap2');
 const ajustar = () => { const s = Math.min(1, (document.body.clientWidth - 48) / 1430);
-  wrap.style.transform = `scale(${s})`; wrap.style.height = (altura * s) + 'px'; };
-ajustar(); addEventListener('resize', ajustar); addEventListener('beforeprint', () => { wrap.style.transform = 'scale(0.7)'; });
+  wrap.style.transform = `scale(${s})`; wrap.style.height = (altura * s) + 'px';
+  wrap2.style.transform = `scale(${s})`; wrap2.style.height = (altura2 * s) + 'px'; };
+ajustar(); addEventListener('resize', ajustar); addEventListener('beforeprint', () => { wrap.style.transform = 'scale(0.7)'; wrap2.style.transform = 'scale(0.7)'; });
 </script>
 </body>
 </html>

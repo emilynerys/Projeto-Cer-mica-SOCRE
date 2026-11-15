@@ -1,0 +1,73 @@
+@startuml
+' Versão simplificada para o documento do TCC. A completa está em docs/uml/02_classes_dominio.puml.
+!pragma layout smetana
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+hide empty methods
+hide circle
+title Classes de domínio — SOCRE
+
+class UnidadeFabril {
+  nome
+  linhasForno
+}
+
+class Usuario {
+  nome
+  perfil
+  situacao
+}
+
+class FormatoTijolo {
+  nome
+  tijolosPorLinha
+}
+
+class Fornada {
+  mes
+  numero
+  situacao
+}
+
+abstract class RegistroEtapa {
+  data
+  situacao
+}
+
+class Maromba {
+  quantidade
+}
+
+class Enforna {
+  linhas
+  quantidade
+}
+
+class Desenforna {
+  linhas
+  primeira
+  segunda
+  cru
+}
+
+class EventoAuditoria {
+  acao
+  dataHora
+  motivo
+}
+
+RegistroEtapa <|-- Maromba
+RegistroEtapa <|-- Enforna
+RegistroEtapa <|-- Desenforna
+
+UnidadeFabril "1" -- "0..*" Usuario
+UnidadeFabril "1" -- "0..*" Fornada
+UnidadeFabril "1" -- "0..*" Maromba
+Fornada "1" -- "0..*" Enforna
+Fornada "1" -- "0..*" Desenforna
+FormatoTijolo "1" -- "0..*" RegistroEtapa
+Usuario "1" -- "0..*" RegistroEtapa : registra
+RegistroEtapa "1" -- "0..*" EventoAuditoria : histórico
+@enduml

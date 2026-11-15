@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"><head th:replace="~{fragments/layout :: head('Atividade recente')}"></head>
-<body><header th:replace="~{fragments/layout :: header}"></header><main class="container">
+<body class="tema-novo"><header th:replace="~{fragments/layout :: header}"></header><main class="container">
   <a class="back-link" th:href="@{/admin}">← Voltar à administração</a>
   <div class="page-heading"><div><p class="eyebrow">Administração</p><h1>Atividade recente</h1><p class="muted">Tudo o que cada pessoa fez no sistema, do mais novo para o mais antigo. Nada aqui pode ser apagado.</p></div></div>
   <section class="panel records-panel"><div class="empty-state" th:if="${eventos.empty}"><p>Nenhuma atividade ainda.</p></div>

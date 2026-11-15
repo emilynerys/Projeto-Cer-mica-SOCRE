@@ -3,13 +3,14 @@
 ' está em docs/modelo-banco-socre.html e segue as mesmas classes.
 ' Atualizado com o levantamento de outubro/2026, as decisões de 12/10 e 27–28/10/2026
 ' e a separação das etapas em 30/10/2026.
+' Revisado em 09/11/2026: login pelo nome, Status do Forno, estoque assado e fornada aberta pelo Gestor.
 !pragma layout smetana
 skinparam shadowing false
 skinparam classAttributeIconSize 0
 skinparam defaultFontName Arial
 skinparam defaultFontSize 13
 hide empty methods
-title Classes de domínio — produção, fornada, inventário, acesso e auditoria
+title Classes de domínio — produção, fornada, forno, estoque, acesso e auditoria
 
 class UnidadeFabril {
   id : UUID
@@ -28,8 +29,9 @@ class FormatoTijolo {
 class Usuario {
   id : UUID
   nome : String
-  email : String {unique}
+  login : String {unique}
   senha_hash : String
+  trocar_senha : Boolean
   perfil : PerfilAcesso
   situacao : ATIVO | INATIVO
 }
@@ -95,6 +97,30 @@ class InventarioInicial {
   quantidade : Integer
 }
 
+class StatusForno <<imutavel>> {
+  id : UUID
+  data_hora : DateTime
+  observacao : String [0..1]
+  criado_em : DateTime
+}
+
+class LinhaStatusForno {
+  linha : Integer
+  estado : ESQUENTE | QUEIMA | ASSADO | CRU | DANIFICADO [0..1]
+  quantidade : Integer
+}
+
+class ContagemPatio <<imutavel>> {
+  id : UUID
+  data : Date
+  criado_em : DateTime
+}
+
+class ItemContagemPatio {
+  primeira : Integer
+  segunda : Integer
+}
+
 class VendaDiaria <<adiada>> {
   id : UUID
   data_nota : Date
@@ -104,7 +130,8 @@ class VendaDiaria <<adiada>> {
 
 class EventoAuditoria <<imutavel>> {
   id : UUID
-  acao : CRIACAO | CORRECAO | VALIDACAO | CANCELAMENTO | IMPORTACAO
+  acao : CRIACAO | CORRECAO | VALIDACAO | CANCELAMENTO |
+         IMPORTACAO | MARCO | CONCLUSAO | SENHA_REDEFINIDA
   tabela : String
   id_registro : UUID [0..1]
   data_hora : DateTime
@@ -129,6 +156,15 @@ Usuario "0..1" -- "0..*" RegistroEtapa : validador
 UnidadeFabril "1" -- "0..*" InventarioInicial : ponto de partida
 Fornada "0..1" -- "0..*" InventarioInicial : conteúdo inicial
 FormatoTijolo "1" -- "0..*" InventarioInicial : formato
+UnidadeFabril "1" -- "0..*" StatusForno : retratos do forno
+StatusForno "1" *-- "1..*" LinhaStatusForno : linhas
+FormatoTijolo "0..1" -- "0..*" LinhaStatusForno : tijolo
+StatusForno "0..*" -- "0..2" Fornada : em andamento\nno momento
+Usuario "1" -- "0..*" StatusForno : autor
+UnidadeFabril "1" -- "0..*" ContagemPatio : estoque assado
+ContagemPatio "1" *-- "1..*" ItemContagemPatio : itens
+FormatoTijolo "1" -- "0..*" ItemContagemPatio : formato
+Usuario "1" -- "0..*" ContagemPatio : autor
 UnidadeFabril "1" -- "0..*" VendaDiaria : vendas
 FormatoTijolo "1" -- "0..*" VendaDiaria : formato
 Usuario "1" -- "0..*" EventoAuditoria : executa
@@ -142,6 +178,8 @@ note left of Usuario
   demais perfis têm alcance definido pela autorização.
   Gestores Gerais e Administrador: leitura de
   produção e estoques (RN05).
+  login: nome da pessoa. trocar_senha: conta nova ou
+  senha redefinida troca a senha no primeiro acesso.
 end note
 
 note right of FormatoTijolo
@@ -161,8 +199,8 @@ note top of RegistroEtapa
   atributos comuns repetidos.
   Autor e momento do registro são preenchidos no servidor.
   IMPORTADO: carga histórica a partir de 13/08/2026, já VALIDADO (RN22).
-  Valores fora do esperado, inclusive Desenforna acima do
-  enfornado na fornada, geram aviso, nunca bloqueio (RN14).
+  Registro de Produção cria PENDENTE; Gestor de Produção cria VALIDADO (RN04).
+  Valores fora do esperado geram aviso com confirmação (RN14).
 end note
 
 note bottom of Maromba
@@ -177,6 +215,8 @@ note bottom of Enforna
   tijolos_por_linha, também editável.
   RN09: UNIQUE(fornada, formato, data)
   entre registros não cancelados.
+  RN14: bloqueia se a fornada passar de
+  linhas_forno − 2 (44 em Carolina).
 end note
 
 note bottom of Desenforna
@@ -187,19 +227,39 @@ note bottom of Desenforna
   forno não é registrado. Quebrados não são registrados.
   RN09: UNIQUE(fornada, formato, data)
   entre registros não cancelados.
+  RN14: bloqueia mais linhas do que as que
+  restam na fornada.
 end note
 
 note top of Fornada
   Fornada = ciclo de queima (RN06).
   UNIQUE(unidade, mes, numero).
   Até duas em andamento por unidade (RN08).
-  Conclusão manual pelo Gestor; o sistema sugere
-  quando linhas desenfornadas >= enfornadas e mostra
-  a diferença enfornado x desenfornado, sem justificativa.
-  enforna_concluida_em: marcada pelo Registro de Produção;
-  depois dela, a fornada não recebe Enforna. "Nova fornada"
-  só quando nenhuma outra estiver recebendo Enforna.
-  Horários do esquente e da queima (RN21).
+  O Gestor de Produção abre a fornada; a Enforna vai
+  sempre para a última aberta. enforna_concluida_em:
+  preenchida pelo sistema quando a próxima é aberta.
+  Conclusão manual pelo Gestor, sem Pendentes; o sistema
+  sugere quando linhas desenfornadas >= enfornadas e
+  mostra a diferença enfornado x desenfornado.
+  inicio_esquente e fim_queima: opcionais, pelo Gestor;
+  início da queima estimado em +24 h (RN21).
+end note
+
+note bottom of StatusForno
+  RN23: digitação do papel do operador do forno,
+  só pelo Gestor de Produção. Cada lançamento é um
+  novo retrato; correção = novo retrato.
+  Linha vazia: sem formato e sem estado.
+  CRU no mapa = aguardando queima (não é o Cru
+  da Desenforna). Conferido com as fornadas em
+  andamento, só com aviso.
+end note
+
+note bottom of ContagemPatio
+  RN24: contagem do tijolo assado no pátio,
+  por formato e qualidade, pelo Gestor de Produção.
+  Estoque assado = última contagem do pátio +
+  linhas ASSADO do último Status do Forno (como 1ª).
 end note
 
 note bottom of InventarioInicial

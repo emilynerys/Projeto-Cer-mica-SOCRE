@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"><head th:replace="~{fragments/layout :: head('Inventário inicial')}"></head>
-<body><header th:replace="~{fragments/layout :: header}"></header><main class="container narrow">
+<body class="tema-novo"><header th:replace="~{fragments/layout :: header}"></header><main class="container narrow">
   <a class="back-link" th:href="@{/admin}">← Voltar à administração</a>
   <div class="page-heading"><div><p class="eyebrow">Ponto de partida</p><h1>Inventário inicial</h1><p class="muted">O que havia no forno e no estoque no momento em que a unidade começa a usar o sistema. É informado uma vez só.</p></div>
     <form method="get" th:action="@{/admin/inventario}" class="inline-form" th:if="${unidades.size() > 1}"><label>Unidade<select name="unidade" data-auto-submit><option th:each="u : ${unidades}" th:value="${u.id}" th:text="${u.nome}" th:selected="${u.id == tela.idUnidade}"></option></select></label><noscript><button class="button secondary" type="submit">Ver</button></noscript></form>

@@ -20,7 +20,14 @@ public class EstoqueService {
     public record Linha(Formato formato, Integer patioPrimeira, Integer patioSegunda, long forno) {
         public long totalPrimeira() { return (patioPrimeira == null ? 0 : patioPrimeira) + forno; }
     }
-    public record Quadro(EstoquePatio contagem, StatusForno mapa, List<Linha> linhas) {}
+    public record Quadro(EstoquePatio contagem, StatusForno mapa, List<Linha> linhas) {
+        /** Totals of the three cards of the screen; the kiln counts as 1st quality until the Desenforna. */
+        public long patio() { return linhas.stream().mapToLong(l -> (l.patioPrimeira() == null ? 0 : l.patioPrimeira()) + (l.patioSegunda() == null ? 0 : l.patioSegunda())).sum(); }
+        public long forno() { return linhas.stream().mapToLong(Linha::forno).sum(); }
+        public long primeira() { return linhas.stream().mapToLong(Linha::totalPrimeira).sum(); }
+        public long segunda() { return linhas.stream().mapToLong(l -> l.patioSegunda() == null ? 0 : l.patioSegunda()).sum(); }
+        public long total() { return patio() + forno(); }
+    }
 
     @Transactional(readOnly = true)
     public Quadro quadro(UUID unidade) {

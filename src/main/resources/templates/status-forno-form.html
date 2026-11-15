@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"><head th:replace="~{fragments/layout :: head('Lançar status do forno')}"></head>
-<body><header th:replace="~{fragments/layout :: header}"></header><main class="container">
+<body class="tema-novo"><header th:replace="~{fragments/layout :: header}"></header><main class="container">
   <a class="back-link" th:href="@{/status-forno(unidade=${unidadeSelecionada})}">← Voltar ao Status do Forno</a>
   <div class="page-heading"><div><p class="eyebrow">Forno</p><h1>Lançar status do forno</h1><p class="muted">Passe para cá o papel do forneiro. A tela já vem com o último status: mude só as linhas que mudaram.</p></div>
     <form method="get" th:action="@{/status-forno/novo}" class="inline-form" th:if="${unidades.size() > 1}"><label>Unidade<select name="unidade" data-auto-submit><option th:each="u : ${unidades}" th:value="${u.id}" th:text="${u.nome}" th:selected="${u.id == unidadeSelecionada}"></option></select></label><noscript><button class="button secondary" type="submit">Ver</button></noscript></form>

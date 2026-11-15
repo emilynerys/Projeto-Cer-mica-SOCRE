@@ -57,7 +57,7 @@ public class FornadaService {
     public List<Fornada> recentes(UUID unidade, int quantidade) {
         return fornadas.recentes(unidade, org.springframework.data.domain.PageRequest.of(0, quantidade));
     }
-    /** RN21: optional firing times, marked by the Gestor de Produção when the factory reports them. */
+    /** RN21: firing times, marked by the Gestor de Produção; both are required to close the load. */
     @Transactional
     public Fornada registrarMarco(UUID id, UsuarioAutenticado p, long versao, Fornada.Marco marco, Instant quando) {
         var u = apoio.comPerfil(p, Perfil.GESTOR_PRODUCAO);
@@ -81,6 +81,9 @@ public class FornadaService {
         long pendentes = enfornas.daFornada(f.getId()).stream().filter(r -> r.getSituacao() == Situacao.PENDENTE).count()
             + desenfornas.daFornada(f.getId()).stream().filter(r -> r.getSituacao() == Situacao.PENDENTE).count();
         if (pendentes > 0) throw new RegraNegocioException("A " + f.getIdentificacao() + " tem " + pendentes + " lançamento(s) do Registro pendente(s). Valide ou corrija antes de fechar.");
+        // RN21 (revised 11/11/2026): the firing times are needed to analyse how the fire burned and the quality of the firing.
+        if (!f.isHorariosDoFogoMarcados())
+            throw new RegraNegocioException("Marque o início do esquente e o fim da queima da " + f.getIdentificacao() + " antes de fechar. Esses horários mostram como o fogo queimou.");
         var balanco = balanco(f);
         String antes = retrato(f);
         f.concluir(apoio.agora());

@@ -42,8 +42,9 @@ CREATE TABLE usuario (
     id          UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID() PRIMARY KEY,
     id_unidade  UNIQUEIDENTIFIER NULL REFERENCES unidade(id),
     nome        NVARCHAR(120)    NOT NULL,
-    email       NVARCHAR(180)    NOT NULL UNIQUE,
+    login       NVARCHAR(180)    NOT NULL UNIQUE,   -- nome da pessoa (V8)
     senha_hash  NVARCHAR(100)    NOT NULL,
+    trocar_senha BIT             NOT NULL DEFAULT 0, -- senha provisória (V8)
     perfil      NVARCHAR(30)     NOT NULL
         CHECK (perfil IN ('REGISTRO_PRODUCAO','GESTOR_PRODUCAO','GESTOR_GERAL','ADMINISTRADOR')),
     ativo       BIT              NOT NULL DEFAULT 1,
@@ -179,7 +180,8 @@ CREATE TABLE auditoria (
     tabela        NVARCHAR(30)     NOT NULL,   -- maromba, enforna, desenforna, inventario_inicial...
     id_registro   UNIQUEIDENTIFIER NULL,
     acao          NVARCHAR(20)     NOT NULL
-        CHECK (acao IN ('CRIACAO','CORRECAO','VALIDACAO','CANCELAMENTO','IMPORTACAO')),
+        CHECK (acao IN ('CRIACAO','CORRECAO','VALIDACAO','CANCELAMENTO','IMPORTACAO',
+                        'MARCO','CONCLUSAO','SENHA_REDEFINIDA')),
     data_hora     DATETIME2        NOT NULL DEFAULT SYSDATETIME(),
     antes         NVARCHAR(MAX)    NULL,
     depois        NVARCHAR(MAX)    NULL,
@@ -188,6 +190,53 @@ CREATE TABLE auditoria (
 GO
 CREATE TRIGGER auditoria_imutavel ON auditoria INSTEAD OF UPDATE, DELETE AS
     THROW 50001, 'A trilha de auditoria não pode ser alterada nem excluída.', 1;
+GO
+
+/* ---------- 6. Forno e estoque assado (V6 e V8) ---------- */
+
+-- Status do Forno: retrato linha a linha, digitado pelo Gestor de Produção a partir do papel do forno.
+CREATE TABLE status_forno (
+    id          UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID() PRIMARY KEY,
+    id_unidade  UNIQUEIDENTIFIER NOT NULL REFERENCES unidade(id),
+    id_autor    UNIQUEIDENTIFIER NOT NULL REFERENCES usuario(id),
+    data_hora   DATETIME2        NOT NULL,
+    observacao  NVARCHAR(300)    NULL,
+    criado_em   DATETIME2        NOT NULL DEFAULT SYSDATETIME()
+);
+
+-- Linha vazia fica sem formato e sem estado. CRU = aguardando queima.
+CREATE TABLE status_forno_linha (
+    id_status   UNIQUEIDENTIFIER NOT NULL REFERENCES status_forno(id),
+    linha       INT              NOT NULL CHECK (linha > 0),
+    id_formato  UNIQUEIDENTIFIER NULL REFERENCES formato(id),
+    estado      NVARCHAR(12)     NULL CHECK (estado IN ('ESQUENTE','QUEIMA','ASSADO','CRU','DANIFICADO')),
+    quantidade  INT              NOT NULL CHECK (quantidade >= 0),
+    PRIMARY KEY (id_status, linha),
+    CHECK ((id_formato IS NULL AND estado IS NULL) OR (id_formato IS NOT NULL AND estado IS NOT NULL))
+);
+
+-- Fornadas que estavam em andamento quando o retrato foi salvo.
+CREATE TABLE status_forno_fornada (
+    id_status   UNIQUEIDENTIFIER NOT NULL REFERENCES status_forno(id),
+    id_fornada  UNIQUEIDENTIFIER NOT NULL REFERENCES fornada(id),
+    PRIMARY KEY (id_status, id_fornada)
+);
+
+-- Estoque assado: contagem do pátio por formato e qualidade (RN24).
+CREATE TABLE estoque_patio (
+    id          UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID() PRIMARY KEY,
+    id_unidade  UNIQUEIDENTIFIER NOT NULL REFERENCES unidade(id),
+    id_autor    UNIQUEIDENTIFIER NOT NULL REFERENCES usuario(id),
+    data        DATE             NOT NULL,
+    criado_em   DATETIME2        NOT NULL DEFAULT SYSDATETIME()
+);
+CREATE TABLE estoque_patio_item (
+    id_estoque  UNIQUEIDENTIFIER NOT NULL REFERENCES estoque_patio(id),
+    id_formato  UNIQUEIDENTIFIER NOT NULL REFERENCES formato(id),
+    primeira    INT              NOT NULL CHECK (primeira >= 0),
+    segunda     INT              NOT NULL CHECK (segunda >= 0),
+    PRIMARY KEY (id_estoque, id_formato)
+);
 GO
 
 /* =====================================================================
@@ -207,10 +256,10 @@ INSERT INTO formato (id, nome, tijolos_por_linha) VALUES
     (@f8, N'8 furos', 1610);
 
 -- Contas fictícias: o hash abaixo não é uma senha real
-INSERT INTO usuario (id, id_unidade, nome, email, senha_hash, perfil) VALUES
-    (@admin,    NULL,      N'Administrador',      'admin@socre.local',    'hash-de-exemplo', 'ADMINISTRADOR'),
-    (@registro, @carolina, N'Registro de Produção','registro@socre.local', 'hash-de-exemplo', 'REGISTRO_PRODUCAO'),
-    (@gestor,   NULL,      N'Gestor de Produção', 'gestor@socre.local',   'hash-de-exemplo', 'GESTOR_PRODUCAO');
+INSERT INTO usuario (id, id_unidade, nome, login, senha_hash, perfil) VALUES
+    (@admin,    NULL,      N'Administrador',      'admin',    'hash-de-exemplo', 'ADMINISTRADOR'),
+    (@registro, @carolina, N'Registro de Produção','registro', 'hash-de-exemplo', 'REGISTRO_PRODUCAO'),
+    (@gestor,   NULL,      N'Gestor de Produção', 'gestor',   'hash-de-exemplo', 'GESTOR_PRODUCAO');
 
 INSERT INTO motivo (id, tipo, descricao, exige_texto) VALUES
     (@contagem, 'CORRECAO',     N'Contagem errada',      0),

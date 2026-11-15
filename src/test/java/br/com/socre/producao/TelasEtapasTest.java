@@ -83,7 +83,7 @@ class TelasEtapasTest {
         mvc.perform(get("/producao/enforna/nova").with(sessao)).andExpect(status().isOk())
             .andExpect(content().string(containsString("Nenhuma fornada aberta"))).andExpect(content().string(containsString("Tijolos por linha")));
         var sessaoGestor = autenticado(gestor);
-        mvc.perform(get("/lancamentos").with(sessaoGestor)).andExpect(status().isOk()).andExpect(content().string(containsString("Situação do forno agora")));
+        mvc.perform(get("/lancamentos").with(sessaoGestor)).andExpect(status().isOk()).andExpect(content().string(containsString("Resumo da situação do forno")));
         mvc.perform(post("/fornadas/abrir").with(sessao).with(csrf()).param("unidade", unidade.getId().toString())).andExpect(status().isForbidden());
         mvc.perform(post("/fornadas/abrir").with(sessaoGestor).with(csrf()).param("unidade", unidade.getId().toString()))
             .andExpect(status().is3xxRedirection()).andExpect(flash().attribute("sucesso", org.hamcrest.Matchers.containsString("aberta")));
@@ -132,10 +132,10 @@ class TelasEtapasTest {
         mvc.perform(post("/producao/validar-lote").with(sessaoRegistro).with(csrf()).param("ids", "enforna:" + e.getId())).andExpect(status().isForbidden());
         // The panel shows the validated stages: 4 lines × 1.610 in, 6.000 + 400 finished out.
         mvc.perform(get("/painel").param("unidade", unidade.getId().toString()).with(sessaoGestor)).andExpect(status().isOk())
-            .andExpect(content().string(containsString("Forno no período"))).andExpect(content().string(containsString("6,44")))
-            .andExpect(content().string(containsString("6,4"))).andExpect(content().string(containsString("93% do que saiu do forno")))
-            .andExpect(content().string(containsString("6% do que saiu do forno"))).andExpect(content().string(containsString("1% · fora da produção acabada")))
-            .andExpect(content().string(containsString("Últimas fornadas"))).andExpect(content().string(containsString(e.getFornada().getIdentificacao())));
+            .andExpect(content().string(containsString("Tijolo cru"))).andExpect(content().string(containsString("6,4")))
+            .andExpect(content().string(containsString("94% dos prontos (1ª + 2ª)"))).andExpect(content().string(containsString("6% dos prontos (1ª + 2ª)")))
+            .andExpect(content().string(containsString("1ª: 6,0 mil (93%)"))).andExpect(content().string(containsString("Rendimento: 100%")))
+            .andExpect(content().string(containsString("Resumo por fornada"))).andExpect(content().string(containsString(e.getFornada().getIdentificacao())));
     }
 
     @Test void inventarioInicialPelaTelaUmaVezSo() throws Exception {
@@ -258,8 +258,7 @@ class TelasEtapasTest {
         registrarEnforna(sessaoRegistro, 10);
         // Same lines and same format on both sides, and every profile sees it.
         mvc.perform(tela.with(sessaoRegistro)).andExpect(status().isOk())
-            .andExpect(content().string(containsString("dizem 10 linhas no forno. O mapa mostra 10. Está batendo.")))
-            .andExpect(content().string(containsString("(recebendo Enforna)")));
+            .andExpect(content().string(containsString("dizem 10 linhas no forno. O mapa mostra 10. Está batendo.")));
 
         lancarStatus(sessaoGestor, OITO_FUROS, 8, 15);
         mvc.perform(tela.with(sessaoGestor)).andExpect(status().isOk())
@@ -394,20 +393,22 @@ class TelasEtapasTest {
         // 22 of the 44 lines the kiln holds; the yard shows Maromba minus Enforna, negative here.
         mvc.perform(base.with(sessaoGestor)).andExpect(status().isOk())
             .andExpect(content().string(containsString("Movimento do pátio"))).andExpect(content().string(containsString("-35,42")))
-            .andExpect(content().string(containsString("50%"))).andExpect(content().string(containsString("Acumulado")));
+            .andExpect(content().string(containsString("22 de 44 linhas"))).andExpect(content().string(containsString("50% ocupado (faltam 22)")))
+            .andExpect(content().string(containsString("Acumulado"))).andExpect(content().string(containsString("Mês passado (")));
         // Dashboard: cards with the previous period, gauges and the data of the charts, and the TV mode.
         mvc.perform(base.with(sessaoGestor)).andExpect(status().isOk())
-            .andExpect(content().string(containsString("Qualidade da queima"))).andExpect(content().string(containsString("id=\"dados-painel\"")))
-            .andExpect(content().string(containsString("\"ocupacao\":50"))).andExpect(content().string(containsString("sem comparação")))
+            .andExpect(content().string(containsString("Velocidade da queima"))).andExpect(content().string(containsString("id=\"dados-painel\"")))
+            .andExpect(content().string(containsString("Resumo do período"))).andExpect(content().string(containsString("período anterior sem produção")))
+            .andExpect(content().string(containsString("Soma do período"))).andExpect(content().string(containsString("Média por dia")))
             .andExpect(content().string(containsString("/js/vendor/chart.umd.min.js"))).andExpect(content().string(containsString("Tela cheia")));
         mvc.perform(get("/painel").param("unidade", unidade.getId().toString()).param("tv", "true").with(sessaoGestor)).andExpect(status().isOk())
             .andExpect(content().string(containsString("modo-tv"))).andExpect(content().string(containsString("Sair da tela cheia")));
         mvc.perform(get("/js/vendor/chart.umd.min.js")).andExpect(status().isOk());
         mvc.perform(get("/painel").param("unidade", unidade.getId().toString()).param("etapa", "MAROMBA").with(sessaoGestor)).andExpect(status().isOk())
-            .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Maromba menos Enforna")))).andExpect(content().string(org.hamcrest.Matchers.not(containsString("Últimas fornadas"))))
-            .andExpect(content().string(containsString("Maromba por dia")));
+            .andExpect(content().string(containsString("1. Maromba"))).andExpect(content().string(org.hamcrest.Matchers.not(containsString("Resumo por fornada"))))
+            .andExpect(content().string(org.hamcrest.Matchers.not(containsString("2. Entrada no forno"))));
         mvc.perform(get("/painel").param("unidade", unidade.getId().toString()).param("etapa", "ENFORNA").param("formato", SEIS_FUROS.toString()).with(sessaoGestor)).andExpect(status().isOk())
-            .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Maromba por dia")))).andExpect(content().string(org.hamcrest.Matchers.not(containsString("35,42"))));
+            .andExpect(content().string(org.hamcrest.Matchers.not(containsString("1. Maromba")))).andExpect(content().string(org.hamcrest.Matchers.not(containsString("35,42"))));
         mvc.perform(get("/painel").param("etapa", "OUTRA").with(sessaoGestor)).andExpect(status().isBadRequest());
         mvc.perform(get("/painel/relatorio.pdf").param("unidade", unidade.getId().toString()).param("etapa", "ENFORNA").with(sessaoGestor)).andExpect(status().isOk()).andExpect(content().contentType("application/pdf"));
     }
@@ -476,7 +477,7 @@ class TelasEtapasTest {
         var sessaoGestor = autenticado(gestorDaUnidade);
         fornadas.abrirNova(unidade.getId(), gestorDaUnidade);
         // What the Gestor de Produção registers enters Validated, with the warning block on the launch screen.
-        mvc.perform(get("/lancamentos").with(sessaoGestor)).andExpect(status().isOk()).andExpect(content().string(containsString("Toda Enforna lançada agora entra nesta fornada")));
+        mvc.perform(get("/lancamentos").with(sessaoGestor)).andExpect(status().isOk()).andExpect(content().string(containsString("Recebe toda Enforna lançada agora")));
         var e = registrarEnforna(sessaoGestor, 4);
         assertThat(e.getSituacao()).isEqualTo(Situacao.VALIDADO); assertThat(e.getValidador().getId()).isEqualTo(gestorDaUnidade.id());
         // The load lists its records, and the correction opens in a window that comes back to Fornadas.
@@ -498,7 +499,7 @@ class TelasEtapasTest {
         mvc.perform(get("/estoque").with(sessaoGestor)).andExpect(status().isOk())
             .andExpect(content().string(containsString("22.915"))).andExpect(content().string(containsString("3.440"))).andExpect(content().string(containsString("Salvar contagem")));
         mvc.perform(get("/estoque").with(autenticado(usuario(Perfil.GESTOR_GERAL, null)))).andExpect(status().isOk())
-            .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Salvar contagem")))).andExpect(content().string(containsString("Fornadas em andamento")));
+            .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Salvar contagem")))).andExpect(content().string(containsString("Estoque geral (pátio + forno)")));
         mvc.perform(get("/estoque").with(autenticado(registro))).andExpect(status().isForbidden());
         mvc.perform(post("/estoque").with(autenticado(usuario(Perfil.GESTOR_GERAL, null))).with(csrf()).param("unidade", unidade.getId().toString())).andExpect(status().isForbidden());
 

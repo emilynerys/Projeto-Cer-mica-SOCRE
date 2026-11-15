@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"><head th:replace="~{fragments/layout :: head('Trocar senha')}"></head>
-<body><header th:replace="~{fragments/layout :: header}"></header><main class="container narrow">
+<body class="tema-novo"><header th:replace="~{fragments/layout :: header}"></header><main class="container narrow">
   <div class="page-heading"><div><p class="eyebrow">Sua conta</p><h1>Trocar senha</h1>
     <p class="muted" th:text="${obrigatoria ? 'Este é o seu primeiro acesso. Crie uma senha só sua para continuar.' : 'Depois de trocar, entre de novo com a senha nova.'}"></p></div></div>
   <div class="notice warning" role="status" th:if="${obrigatoria}"><strong>Antes de usar o sistema, troque a senha provisória.</strong> Ninguém mais vai saber a senha que você criar.</div>

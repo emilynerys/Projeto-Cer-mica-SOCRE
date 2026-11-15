@@ -4,27 +4,30 @@
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <title th:text="${titulo + ' · SOCRE'}">SOCRE</title>
   <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
-  <link rel="stylesheet" th:href="@{/css/app.css}"><script th:src="@{/js/app.js}" defer></script>
+  <link rel="stylesheet" th:href="@{/css/app.css}"><link rel="stylesheet" th:href="@{/css/tema-novo.css}"><script th:src="@{/js/app.js}" defer></script>
 </head>
-<body>
-<header th:fragment="header" class="site-header">
-  <div class="header-inner">
-    <a class="brand" th:href="@{/}"><img th:src="@{/favicon.svg}" alt="" width="40" height="40"><span>SOCRE<small>Controle de produção</small></span></a>
-    <nav aria-label="Navegação principal" th:if="${usuarioAtual != null}">
-      <th:block th:if="${usuarioAtual.perfil.name() == 'REGISTRO_PRODUCAO'}">
-        <a th:href="@{/lancamentos}">Lançamentos</a><a th:href="@{/fornadas}">Fornadas</a><a th:href="@{/status-forno}">Status do Forno</a><a th:href="@{/producao}">Histórico de registros</a>
-      </th:block>
-      <th:block th:if="${usuarioAtual.perfil.name() == 'GESTOR_PRODUCAO'}">
-        <a th:href="@{/lancamentos}">Lançar</a><a th:href="@{/fornadas}">Fornadas</a><a th:href="@{/status-forno}">Status do Forno</a><a th:href="@{/producao}">Lançamentos</a><a th:href="@{/estoque}">Estoque</a><a th:href="@{/painel}">Indicadores</a>
-      </th:block>
-      <th:block th:if="${usuarioAtual.perfil.name() == 'GESTOR_GERAL'}"><a th:href="@{/fornadas}">Fornadas</a><a th:href="@{/status-forno}">Status do Forno</a><a th:href="@{/estoque}">Estoque</a><a th:href="@{/painel}">Indicadores</a></th:block>
-      <th:block th:if="${usuarioAtual.perfil.name() == 'ADMINISTRADOR'}"><a th:href="@{/fornadas}">Fornadas</a><a th:href="@{/status-forno}">Status do Forno</a><a th:href="@{/producao}">Lançamentos</a><a th:href="@{/estoque}">Estoque</a><a th:href="@{/admin}">Administração</a></th:block>
-    </nav>
-    <div class="account" th:if="${usuarioAtual != null}"><span><strong th:text="${usuarioAtual.nome}"></strong><small th:text="${usuarioAtual.perfil.descricao}"></small></span>
-      <a class="button quiet" th:href="@{/senha}">Trocar senha</a><form th:action="@{/logout}" method="post" data-logout><button class="button quiet" type="submit">Sair</button></form>
-    </div>
+<body class="tema-novo">
+<!-- Side bar of every signed-in page. The active item comes from the path of the page (caminhoAtual). -->
+<aside th:fragment="header" class="sidebar" th:if="${usuarioAtual != null}"
+    th:with="perfil=${usuarioAtual.perfil.name()}, c=${caminhoAtual == null ? '' : caminhoAtual},
+             lancar=${c == '/lancamentos' or c == '/producao/maromba' or c.startsWith('/producao/enforna/nova') or c.startsWith('/producao/desenforna/nova')}">
+  <a class="side-brand" th:href="@{/}"><span class="side-logo"><img th:src="@{/favicon.svg}" alt="" width="30" height="30"></span><span>SOCRE<small>Controle de produção</small></span></a>
+  <nav class="side-nav" aria-label="Navegação principal">
+    <p class="side-label">Menu</p>
+    <a th:if="${perfil == 'REGISTRO_PRODUCAO' or perfil == 'GESTOR_PRODUCAO'}" th:href="@{/lancamentos}" th:classappend="${lancar} ? 'active'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Lançamento</span></a>
+    <a th:href="@{/fornadas}" th:classappend="${c.startsWith('/fornadas')} ? 'active'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 5 6 10.5a6 6 0 0 1-12 0C6 10 8.5 8 8.5 8s.5 3.5 3 3.5C11.5 7 12 3 12 3Z"/></svg><span>Fornadas</span></a>
+    <a th:href="@{/status-forno}" th:classappend="${c.startsWith('/status-forno')} ? 'active'"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 10h16M4 15h16M10 4v16"/></svg><span>Status do Forno</span></a>
+    <a th:if="${perfil != 'GESTOR_GERAL'}" th:href="@{/producao}" th:classappend="${c.startsWith('/producao') and !lancar} ? 'active'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg><span th:text="${perfil == 'REGISTRO_PRODUCAO' ? 'Histórico de registros' : 'Lançamentos'}">Lançamentos</span></a>
+    <a th:if="${perfil != 'REGISTRO_PRODUCAO'}" th:href="@{/estoque}" th:classappend="${c.startsWith('/estoque')} ? 'active'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18v10H3zM3 9l3-4h12l3 4"/><path d="M8 13h2M14 13h2"/></svg><span>Estoque assado</span></a>
+    <a th:if="${perfil == 'GESTOR_PRODUCAO' or perfil == 'GESTOR_GERAL'}" th:href="@{/painel}" th:classappend="${c.startsWith('/painel')} ? 'active'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-8M12 20V5M19 20v-5"/></svg><span>Indicadores</span></a>
+    <a th:if="${perfil == 'ADMINISTRADOR'}" th:href="@{/admin}" th:classappend="${c.startsWith('/admin') or c.startsWith('/inventario') or c.startsWith('/importacao') or c.startsWith('/atividade')} ? 'active'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span>Administração</span></a>
+  </nav>
+  <div class="side-user">
+    <span class="side-avatar" th:text="${#strings.toUpperCase(#strings.substring(usuarioAtual.nome, 0, 1))}">A</span>
+    <span class="side-user-name"><strong th:text="${usuarioAtual.nome}"></strong><small th:text="${usuarioAtual.perfil.descricao}"></small></span>
+    <div class="side-user-actions"><a th:href="@{/senha}">Trocar senha</a><form th:action="@{/logout}" method="post" data-logout><button type="submit">Sair</button></form></div>
   </div>
-  <div class="dev-banner" th:if="${ambienteDev}">Ambiente de demonstração · use dados de teste</div>
-</header>
+  <p class="side-dev" th:if="${ambienteDev}">Ambiente de demonstração · use dados de teste</p>
+</aside>
 <footer th:fragment="footer" class="site-footer"><span>Cerâmica SOCRE</span><span>Registro claro. Produção acompanhada.</span></footer>
 </body></html>

@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"><head th:replace="~{fragments/layout :: head('Registrar Maromba')}"></head>
-<body><header th:replace="~{fragments/layout :: header}"></header><main class="container narrow">
+<body class="tema-novo"><header th:replace="~{fragments/layout :: header}"></header><main class="container narrow">
   <a class="back-link" th:href="${registro == null} ? @{/lancamentos} : @{/producao/{id}(id=${registro.id})}">← Voltar</a>
   <div class="page-heading"><div><p class="eyebrow" th:text="${unidade.nome}"></p><h1 th:text="${registro == null ? 'Registrar Maromba' : 'Corrigir Maromba de ' + registro.formato.nome}"></h1><p class="muted" th:text="${registro == null ? 'Informe a quantidade de tijolos de cada formato.' : 'Cada formato tem um registro próprio. Aqui você corrige só este.'}"></p></div></div>
   <div class="steps" aria-label="Etapas do registro"><span class="active" id="step-fill">1. Preencher</span><span id="step-review">2. Conferir</span><span>3. Salvar</span></div>
