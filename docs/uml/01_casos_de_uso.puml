@@ -102,9 +102,9 @@ legend bottom left
   Gestores Gerais e Administrador: leitura (RN05). Administrador escreve apenas cadastros,
   referências, inventário inicial e carga histórica.
   Criação, correção, cancelamento, validação, marcos da fornada, inventário e redefinição de senha geram auditoria.
-  Valores fora do esperado geram aviso com um toque; só bloqueiam Enforna acima de 44 linhas
+  Valores fora do esperado geram aviso com um toque; só bloqueiam Enforna acima de 45 linhas
   e Desenforna acima das linhas que restam na fornada (RN14).
   Pátio: só movimento (Maromba − Enforna); a cerâmica não conta o tijolo em secagem (RN19).
-  Fora por enquanto: vendas e estoque por vendas (RN18 adiada); cadastro de unidades (RF23, piloto só em Carolina).
+  Fora por enquanto: vendas e estoque por vendas (RN18 adiada); cadastro de unidades (RF23, piloto em uma só unidade).
 endlegend
 @enduml

@@ -44,7 +44,7 @@ else Acesso permitido
       Até duas fornadas em andamento por unidade (RN08).
       Se o Gestor abrir outra fornada enquanto o formulário
       estava aberto, o envio é recusado para conferência.
-      Bloqueio (RN14): Enforna acima de 44 linhas na fornada;
+      Bloqueio (RN14): Enforna acima de 45 linhas na fornada;
       Desenforna acima das linhas que restam.
       Data anterior ao inventário inicial é recusada (RN20).
     end note

@@ -216,7 +216,7 @@ note bottom of Enforna
   RN09: UNIQUE(fornada, formato, data)
   entre registros não cancelados.
   RN14: bloqueia se a fornada passar de
-  linhas_forno − 2 (44 em Carolina).
+  linhas_forno − 1 (45 na unidade piloto).
 end note
 
 note bottom of Desenforna
@@ -263,7 +263,7 @@ note bottom of ContagemPatio
 end note
 
 note bottom of InventarioInicial
-  RN20: uma vez por unidade; em Carolina,
+  RN20: uma vez por unidade; na unidade piloto,
   13/08/2026 às 18h (primeiro "Status do Forno" completo).
   Forno (AGUARDANDO_QUEIMA, ASSADO): com fornada e linhas.
   Acabado (ACABADO_1A, ACABADO_2A): sem fornada

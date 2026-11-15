@@ -1,6 +1,6 @@
-# SOCRE · Controle de produção
+# Sistema de Produção Cerâmica · Controle de produção
 
-Aplicação web desenvolvida para um TCC, destinada ao registro, à conferência e ao acompanhamento da produção de cerâmica vermelha: Maromba, Enforna, Desenforna, fornadas, Status do Forno, estoque de tijolo assado e indicadores. O piloto atende só a unidade de Carolina. Os [diagramas UML](docs/uml/README.md) descrevem o modelo do sistema, e o [modelo lógico do banco](docs/modelo-banco-socre.html) mostra as tabelas criadas pelas migrations.
+Aplicação web desenvolvida para um TCC, destinada ao registro, à conferência e ao acompanhamento da produção de cerâmica vermelha: Maromba, Enforna, Desenforna, fornadas, Status do Forno, estoque de tijolo assado e indicadores. O piloto atende uma só unidade da cerâmica. Os [diagramas UML](docs/uml/README.md) descrevem o modelo do sistema, e o [modelo lógico do banco](docs/modelo-banco-socre.html) mostra as tabelas criadas pelas migrations.
 
 ## O que já funciona
 
@@ -12,7 +12,7 @@ Aplicação web desenvolvida para um TCC, destinada ao registro, à conferência
 **Lançamentos**
 - Maromba, Enforna e Desenforna por formato ativo (hoje 6 e 8 furos); cada formato com produção vira um registro próprio.
 - Enforna por linhas, com tijolos sugeridos pela referência do formato (2.200 no 6 furos, 1.610 no 8 furos) e editáveis no lançamento. Desenforna com 1ª, 2ª e Cru.
-- Avisos que pedem confirmação para valores fora do esperado. Só dois casos bloqueiam: Enforna acima de 44 linhas na fornada (46 menos as 2 vagas) e Desenforna com mais linhas do que as que restam na fornada.
+- Avisos que pedem confirmação para valores fora do esperado. Só dois casos bloqueiam: Enforna acima de 45 linhas na fornada (46 menos 1, que fica livre para o esquente) e Desenforna com mais linhas do que as que restam na fornada.
 - Os lançamentos do Registro de Produção ficam Pendentes; os do Gestor de Produção já entram Validados.
 - Validação pelo Gestor agrupada por dia e em lote. Correção e cancelamento com motivo de uma lista.
 - Histórico com autor, horário, valores antes/depois e motivo; gravação e auditoria na mesma transação.
@@ -27,12 +27,12 @@ Aplicação web desenvolvida para um TCC, destinada ao registro, à conferência
 
 **Estoque e indicadores**
 - Estoque de tijolo assado: contagem do pátio lançada pelo Gestor de Produção e estoque no forno calculado pelas linhas assadas do último mapa.
-- Painel de indicadores só com lançamentos validados: cartões com comparação ao período anterior, velocímetros de qualidade, ocupação e velocidade da queima, gráficos de produção por dia, qualidade por fornada, movimento do pátio e estoque. Modo tela cheia para TV e exportação em PDF.
+- Painel de indicadores só com lançamentos validados: cartões com comparação ao período anterior, velocímetros de qualidade, ocupação e velocidade da queima, gráficos em todas as abas: ocupação e velocidade da queima por fornada, divisão de 1ª, 2ª e Cru no período, por fornada e por formato, produção por dia, acumulado do período, pátio semana a semana, estoque assado e entrou x saiu por fornada. Modo tela cheia para TV e exportação em PDF.
 - Aviso de dias sem registro. Ausência de registro não vira produção zero.
 
 **Administração**
 - O Administrador cadastra usuários, redefine senhas, mantém formatos, linhas do forno e motivos, informa o inventário inicial, importa a carga histórica e consulta a atividade recente de cada pessoa. Ele lê a produção, mas não lança nem valida.
-- O cadastro de unidades ficou para depois, porque o piloto é só em Carolina.
+- O cadastro de unidades ficou para depois, porque o piloto é em uma só unidade.
 
 ## Tecnologias e requisitos locais
 
@@ -170,7 +170,7 @@ git diff --cached
 
 1. Entre como **gestor** e abra **Fornadas**. Abra uma nova fornada.
 2. Saia e entre como **registro**. Em **Lançamentos**, registre a Maromba (por exemplo, 12.000 tijolos de 6 furos e 3.000 de 8 furos) em uma data sem registro, confira e salve. Cada formato vira um registro **Pendente**.
-3. Registre uma **Enforna** com algumas linhas de cada formato: o sistema sugere a quantidade pelas linhas. Tente passar de 44 linhas para ver o bloqueio.
+3. Registre uma **Enforna** com algumas linhas de cada formato: o sistema sugere a quantidade pelas linhas. Tente passar de 45 linhas para ver o bloqueio.
 4. Abra um registro pendente, corrija com motivo e veja o histórico.
 5. Saia e entre como **gestor**. Em **Lançamentos**, valide os registros do dia. Lance o **Status do Forno** e uma contagem do **Estoque**, registre uma **Desenforna** e veja o balanço da fornada.
 6. Abra **Indicadores**: só os lançamentos validados aparecem. Exporte o PDF.

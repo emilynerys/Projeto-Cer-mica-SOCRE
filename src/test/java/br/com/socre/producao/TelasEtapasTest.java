@@ -88,7 +88,7 @@ class TelasEtapasTest {
         mvc.perform(post("/fornadas/abrir").with(sessaoGestor).with(csrf()).param("unidade", unidade.getId().toString()))
             .andExpect(status().is3xxRedirection()).andExpect(flash().attribute("sucesso", org.hamcrest.Matchers.containsString("aberta")));
         mvc.perform(get("/producao/enforna/nova").with(sessao)).andExpect(status().isOk())
-            .andExpect(content().string(containsString("1ª fornada de"))).andExpect(content().string(containsString("0 de 44 linhas ocupadas")))
+            .andExpect(content().string(containsString("1ª fornada de"))).andExpect(content().string(containsString("0 de 45 linhas ocupadas")))
             .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Nenhuma fornada aberta"))));
         var e = registrarEnforna(sessao, 10);
         assertThat(e.getQuantidade()).isEqualTo(16100);
@@ -96,7 +96,7 @@ class TelasEtapasTest {
         mvc.perform(get("/producao/enforna/" + e.getId()).with(sessao)).andExpect(status().isOk())
             .andExpect(content().string(containsString(e.getFornada().getIdentificacao()))).andExpect(content().string(containsString("16.100 tijolos")));
         mvc.perform(get("/producao/enforna/nova").with(sessao)).andExpect(status().isOk())
-            .andExpect(content().string(containsString("10 de 44 linhas ocupadas"))).andExpect(content().string(containsString("cabem mais 34")));
+            .andExpect(content().string(containsString("10 de 45 linhas ocupadas"))).andExpect(content().string(containsString("cabem mais 35")));
     }
 
     @Test void desenfornaPelaTelaEListaPorDiaComValidacaoEmLote() throws Exception {
@@ -390,10 +390,10 @@ class TelasEtapasTest {
         var e = registrarEnforna(sessaoRegistro, 22);
         mvc.perform(post("/producao/validar-lote").with(sessaoGestor).with(csrf()).param("ids", "enforna:" + e.getId())).andExpect(status().is3xxRedirection());
         var base = get("/painel").param("unidade", unidade.getId().toString());
-        // 22 of the 44 lines the kiln holds; the yard shows Maromba minus Enforna, negative here.
+        // 22 of the 45 lines the kiln holds; the yard shows Maromba minus Enforna, negative here.
         mvc.perform(base.with(sessaoGestor)).andExpect(status().isOk())
             .andExpect(content().string(containsString("Movimento do pátio"))).andExpect(content().string(containsString("-35,42")))
-            .andExpect(content().string(containsString("22 de 44 linhas"))).andExpect(content().string(containsString("50% ocupado (faltam 22)")))
+            .andExpect(content().string(containsString("22 de 45 linhas"))).andExpect(content().string(containsString("49% ocupado (faltam 23)")))
             .andExpect(content().string(containsString("Acumulado"))).andExpect(content().string(containsString("Mês passado (")));
         // Dashboard: cards with the previous period, gauges and the data of the charts, and the TV mode.
         mvc.perform(base.with(sessaoGestor)).andExpect(status().isOk())

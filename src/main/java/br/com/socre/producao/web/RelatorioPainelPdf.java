@@ -29,8 +29,8 @@ final class RelatorioPainelPdf {
         var saida = new ByteArrayOutputStream();
         var doc = new Document(PageSize.A4, 40, 40, 40, 48);
         PdfWriter.getInstance(doc, saida);
-        doc.addTitle("Indicadores de produção · SOCRE"); doc.addCreator("SOCRE");
-        var rodape = new HeaderFooter(new Phrase("SOCRE · Indicadores de produção · Página ", PEQUENO), true);
+        doc.addTitle("Indicadores de produção"); doc.addCreator("Sistema de Produção Cerâmica");
+        var rodape = new HeaderFooter(new Phrase("Indicadores de produção · Página ", PEQUENO), true);
         rodape.setBorder(Rectangle.NO_BORDER); rodape.setAlignment(Element.ALIGN_RIGHT);
         doc.setFooter(rodape);
         doc.open();
@@ -45,7 +45,7 @@ final class RelatorioPainelPdf {
     }
 
     private static void cabecalho(Document doc, PainelController.Indicadores d, String unidade, String filtros, String autor, Instant quando) {
-        doc.add(new Paragraph("SOCRE · Cerâmica vermelha", MARCA));
+        doc.add(new Paragraph("Sistema de Produção Cerâmica", MARCA));
         var titulo = new Paragraph("Indicadores de produção", TITULO);
         titulo.setSpacingBefore(4); titulo.setSpacingAfter(8);
         doc.add(titulo);

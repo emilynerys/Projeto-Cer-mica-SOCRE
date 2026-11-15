@@ -2,7 +2,7 @@
 <html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
 <head th:fragment="head(titulo)">
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title th:text="${titulo + ' · SOCRE'}">SOCRE</title>
+  <title th:text="${titulo + ' · Produção Cerâmica'}">Produção Cerâmica</title>
   <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
   <link rel="stylesheet" th:href="@{/css/app.css}"><link rel="stylesheet" th:href="@{/css/tema-novo.css}"><script th:src="@{/js/app.js}" defer></script>
 </head>
@@ -11,7 +11,7 @@
 <aside th:fragment="header" class="sidebar" th:if="${usuarioAtual != null}"
     th:with="perfil=${usuarioAtual.perfil.name()}, c=${caminhoAtual == null ? '' : caminhoAtual},
              lancar=${c == '/lancamentos' or c == '/producao/maromba' or c.startsWith('/producao/enforna/nova') or c.startsWith('/producao/desenforna/nova')}">
-  <a class="side-brand" th:href="@{/}"><span class="side-logo"><img th:src="@{/favicon.svg}" alt="" width="30" height="30"></span><span>SOCRE<small>Controle de produção</small></span></a>
+  <a class="side-brand" th:href="@{/}"><span class="side-logo"><img th:src="@{/favicon.svg}" alt="" width="30" height="30"></span><span>Produção<small>Controle da cerâmica</small></span></a>
   <nav class="side-nav" aria-label="Navegação principal">
     <p class="side-label">Menu</p>
     <a th:if="${perfil == 'REGISTRO_PRODUCAO' or perfil == 'GESTOR_PRODUCAO'}" th:href="@{/lancamentos}" th:classappend="${lancar} ? 'active'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Lançamento</span></a>
@@ -29,5 +29,5 @@
   </div>
   <p class="side-dev" th:if="${ambienteDev}">Ambiente de demonstração · use dados de teste</p>
 </aside>
-<footer th:fragment="footer" class="site-footer"><span>Cerâmica SOCRE</span><span>Registro claro. Produção acompanhada.</span></footer>
+<footer th:fragment="footer" class="site-footer"><span>Controle de produção da cerâmica</span><span>Registro claro. Produção acompanhada.</span></footer>
 </body></html>

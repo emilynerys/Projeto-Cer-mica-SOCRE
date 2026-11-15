@@ -245,7 +245,26 @@ public class PainelController {
             rotulos.add(l.formato().getSigla() + " 2ª"); patio.add(mil(l.patioSegunda() == null ? 0 : l.patioSegunda())); forno.add(0.0);
         }
         g.put("estoqueRotulos", rotulos); g.put("estoquePatio", patio); g.put("estoqueForno", forno);
+        // Every load shown, oldest first: occupation, firing speed and what went in against what came out.
+        var todas = new ArrayList<>(d.porFornada());
+        Collections.reverse(todas);
+        g.put("fornadasTodas", todas.stream().map(f -> rotuloFornada(f.balanco().fornada())).toList());
+        g.put("ocupacaoFornadas", todas.stream().map(f -> f.ocupacao() == null ? null : Math.min(100, f.ocupacao())).toList());
+        g.put("velocidadeFornadas", todas.stream().map(f -> umaCasa(f.balanco().linhasPor24h())).toList());
+        g.put("velocidadeReferencia", VELOCIDADE_REFERENCIA);
+        g.put("entrouFornadas", todas.stream().map(f -> mil(f.balanco().tijolosEnfornados())).toList());
+        g.put("saiuFornadas", todas.stream().map(f -> mil(f.balanco().tijolosDesenfornados())).toList());
+        // What came out of the kiln in the period, in thousands, and the share of each quality per format.
+        g.put("totalPrimeira", mil(t.primeira())); g.put("totalSegunda", mil(t.segunda())); g.put("totalCru", mil(t.cru()));
+        var comSaida = d.etapas().stream().filter(e -> e.desenfornado() > 0).toList();
+        g.put("formatosNomes", comSaida.stream().map(Etapas::nome).toList());
+        g.put("formatoPrimeira", comSaida.stream().map(e -> e.percentual(e.primeira())).toList());
+        g.put("formatoSegunda", comSaida.stream().map(e -> e.percentual(e.segunda())).toList());
+        g.put("formatoCru", comSaida.stream().map(e -> e.percentual(e.cru())).toList());
         return g;
+    }
+    private static String rotuloFornada(Fornada f) {
+        return f.getNumero() + "ª " + f.getMes().getMonth().getDisplayName(java.time.format.TextStyle.SHORT, Locale.forLanguageTag("pt-BR"));
     }
     private static double mil(long tijolos) { return Math.round(tijolos / 100.0) / 10.0; }
     private static Double umaCasa(Double v) { return v == null ? null : Math.round(v * 10) / 10.0; }
@@ -333,7 +352,7 @@ public class PainelController {
             : fechadasAntes + (fechadasAntes == 1 ? " fechada" : " fechadas") + " no período anterior");
 
         var kpis = new ArrayList<Kpi>();
-        if (d.verMaromba()) kpis.add(kpi("1. Maromba", "Tijolo cru", "roxo", d.total(), anterior.total(), dias, diasAnterior,
+        if (d.verMaromba()) kpis.add(kpi("1. Maromba", "Tijolo cru", "azul", d.total(), anterior.total(), dias, diasAnterior,
             fmtInt(d.total()) + " tijolos crus", true,
             "Tijolo cru que saiu da maromba no período. Ele ainda vai secar no pátio antes de ir para o forno."));
         if (d.verEnforna()) kpis.add(kpi("2. Entrada no forno", "Enforna", "laranja", t.enforna(), a.enforna(), dias, diasAnterior,

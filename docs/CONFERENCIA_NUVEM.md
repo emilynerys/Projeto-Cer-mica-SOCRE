@@ -1,4 +1,4 @@
-# Conferência para colocar o SOCRE na nuvem
+# Conferência para colocar o sistema na nuvem
 
 ## Antes de publicar
 

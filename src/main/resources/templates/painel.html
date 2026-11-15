@@ -89,10 +89,10 @@
         <p><strong>Rendimento:</strong> quantos tijolos foram contados por linha na Desenforna, comparado com a referência do formato. Abaixo de 100% significa que saiu menos tijolo do que a linha costuma levar.</p></div>
       <div class="gauge-cards">
         <div class="gauge-card">
-          <span class="tag tag-roxo" th:text="${enchendo == null ? '1. Ocupação do forno' : '1. Ocupação do forno (' + enchendo.fornada.numero + 'ª fornada)'}"></span>
+          <span class="tag tag-azul" th:text="${enchendo == null ? '1. Ocupação do forno' : '1. Ocupação do forno (' + enchendo.fornada.numero + 'ª fornada)'}"></span>
           <th:block th:if="${linhasOcupadas != null}">
             <p class="gauge-big" th:text="${linhasOcupadas + ' de ' + capacidade + ' linhas'}"></p>
-            <div class="bar"><span class="bar-fill roxo" th:attr="data-largura=${ocupacaoPct}"></span></div>
+            <div class="bar"><span class="bar-fill azul" th:attr="data-largura=${ocupacaoPct}"></span></div>
             <div class="bar-legend"><span>0 linhas</span><strong th:text="${ocupacaoPct + '% ocupado (faltam ' + (capacidade - linhasOcupadas < 0 ? 0 : capacidade - linhasOcupadas) + ')'}"></strong><span th:text="${capacidade + ' linhas'}"></span></div>
           </th:block>
           <p class="gauge-empty" th:if="${linhasOcupadas == null}">Nenhuma fornada recebendo Enforna agora.</p>
@@ -118,6 +118,12 @@
           </th:block>
         </div>
       </div>
+      <div class="chart-grid">
+        <section class="chart-card"><h3>Ocupação das últimas fornadas</h3><p class="chart-help">Quanto do forno cada fornada usou, em % das linhas que cabem.</p>
+          <div class="dash-canvas"><canvas id="c-ocupacao" role="img" aria-label="Ocupação do forno em cada fornada"></canvas></div></section>
+        <section class="chart-card"><h3>Velocidade da queima por fornada</h3><p class="chart-help">Linhas queimadas a cada 24 horas. A linha tracejada é o normal (15).</p>
+          <div class="dash-canvas"><canvas id="c-velocidade" role="img" aria-label="Linhas queimadas por 24 horas em cada fornada"></canvas></div></section>
+      </div>
     </div>
 
     <!-- 02 Quality -->
@@ -127,6 +133,12 @@
         <p>Cada barra é tudo o que saiu do forno, dividido em <strong class="up">verde = 1ª qualidade</strong>, <strong class="warn">amarelo = 2ª qualidade</strong> e <strong class="down">vermelho = Cru</strong>.</p>
         <p>O normal é a barra ser quase toda verde. Quando o amarelo passa do verde, saiu mais 2ª do que 1ª: vale entender o que aconteceu naquela queima.</p>
         <p>Cru é o tijolo que saiu sem queimar o bastante: volta para a matéria-prima. No gráfico "A 1ª qualidade está melhorando?", cada ponto é uma fornada e a linha tracejada é a média das fornadas.</p></div>
+      <div class="chart-grid">
+        <section class="chart-card"><h3>O que saiu do forno no período</h3><p class="chart-help">Milheiros de 1ª, 2ª e Cru contados na Desenforna.</p>
+          <div class="dash-canvas"><canvas id="c-pizza-qualidade" role="img" aria-label="Divisão entre 1ª qualidade, 2ª qualidade e Cru no período"></canvas></div></section>
+        <section class="chart-card"><h3>1ª, 2ª e Cru em cada fornada</h3><p class="chart-help">Cada barra é uma fornada inteira (100%). Quanto mais verde, melhor a queima.</p>
+          <div class="dash-canvas"><canvas id="c-qualidade-fornada" role="img" aria-label="Porcentagem de 1ª, 2ª e Cru em cada fornada"></canvas></div></section>
+      </div>
       <div class="quality-layout">
         <div class="quality-main">
           <div class="legend"><span><i class="sq verde"></i>1ª qualidade</span><span><i class="sq amarelo"></i>2ª qualidade</span><span><i class="sq vermelho"></i>Cru</span></div>
@@ -169,6 +181,8 @@
             </div>
             <p class="muted small" th:text="${'Referência: ' + fmt.inteiro(r.referencia) + ' tijolos por linha.'}"></p>
           </div>
+          <h3 class="block-title">Qualidade de cada formato</h3>
+          <div class="dash-canvas"><canvas id="c-formatos" role="img" aria-label="Porcentagem de 1ª, 2ª e Cru de cada formato"></canvas></div>
           <div class="dark-note" th:if="${notaFormatos != null}"><strong>Leitura:</strong> <span th:text="${notaFormatos}"></span></div>
         </aside>
       </div>
@@ -180,7 +194,7 @@
         <div id="ajuda-dia" popover class="pop"><h3>Produção dia a dia</h3><p>Milheiros de cada dia (1,0 = 1.000 tijolos), por etapa. O número em cima de cada barra é o valor do dia.</p><p>As etapas ficam lado a lado e não se somam, porque são o mesmo tijolo em fases diferentes.</p></div>
         <div class="series-chips" role="group" aria-label="Escolha o que aparece no gráfico"><span class="muted small">Mostrar:</span>
           <button type="button" class="chip-btn" data-serie="todas" aria-pressed="true">Todas</button>
-          <button type="button" class="chip-btn roxo" data-serie="0" aria-pressed="false">Tijolo cru</button>
+          <button type="button" class="chip-btn azul" data-serie="0" aria-pressed="false">Tijolo cru</button>
           <button type="button" class="chip-btn laranja" data-serie="1" aria-pressed="false">Enforna</button>
           <button type="button" class="chip-btn verde" data-serie="2" aria-pressed="false">1ª qualidade</button>
           <button type="button" class="chip-btn amarelo" data-serie="3" aria-pressed="false">2ª qualidade</button></div></div>
@@ -192,7 +206,7 @@
         </div>
         <aside class="day-side">
           <p class="eyebrow">Números do período</p><h3>Quantidades</h3><p class="muted small">Os mesmos valores das barras, somados.</p>
-          <div class="qty tom-roxo" th:if="${v.verMaromba()}"><div><strong>Tijolo cru (Maromba)</strong><small th:text="${fmt.inteiro(total) + ' tijolos'}"></small></div><span th:attr="data-soma=${fmt.milheiros(total) + ' mil'},data-media=${fmt.milheiros(total / diasPeriodo) + ' mil/dia'}" th:text="${fmt.milheiros(total) + ' mil'}"></span></div>
+          <div class="qty tom-azul" th:if="${v.verMaromba()}"><div><strong>Tijolo cru (Maromba)</strong><small th:text="${fmt.inteiro(total) + ' tijolos'}"></small></div><span th:attr="data-soma=${fmt.milheiros(total) + ' mil'},data-media=${fmt.milheiros(total / diasPeriodo) + ' mil/dia'}" th:text="${fmt.milheiros(total) + ' mil'}"></span></div>
           <div class="qty tom-laranja" th:if="${v.verEnforna()}"><div><strong>Enforna (entrou)</strong><small th:text="${fmt.inteiro(t.enforna) + ' tijolos'}"></small></div><span th:attr="data-soma=${fmt.milheiros(t.enforna) + ' mil'},data-media=${fmt.milheiros(t.enforna / diasPeriodo) + ' mil/dia'}" th:text="${fmt.milheiros(t.enforna) + ' mil'}"></span></div>
           <th:block th:if="${v.verDesenforna()}">
           <div class="qty tom-verde"><div><strong>Desenforna 1ª qualidade</strong><small th:text="${fmt.inteiro(t.primeira) + ' tijolos' + (t.acabado() == 0 ? '' : ' (' + (t.primeira * 100 / t.acabado()) + '% dos prontos)')}"></small></div><span th:attr="data-soma=${fmt.milheiros(t.primeira) + ' mil'},data-media=${fmt.milheiros(t.primeira / diasPeriodo) + ' mil/dia'}" th:text="${fmt.milheiros(t.primeira) + ' mil'}"></span></div>
@@ -203,11 +217,23 @@
           <p class="muted small" th:if="${v.verPatio()}">O pátio não é contado: o movimento só mostra se a Maromba fez mais ou menos do que o forno levou.</p>
         </aside>
       </div>
+      <div class="chart-grid">
+        <section class="chart-card"><h3>Pátio semana a semana</h3><p class="chart-help">Tijolo cru feito na Maromba contra o que entrou no forno em cada semana.</p>
+          <div class="dash-canvas"><canvas id="c-semanas" role="img" aria-label="Maromba e Enforna por semana"></canvas></div></section>
+        <section class="chart-card"><h3>Acumulado do período</h3><p class="chart-help">Quanto já foi feito desde o primeiro dia do período, somando dia após dia.</p>
+          <div class="dash-canvas"><canvas id="c-acumulado" role="img" aria-label="Produção acumulada no período"></canvas></div></section>
+      </div>
     </div>
 
     <!-- 04 Stock and tables -->
     <div class="view" data-painel-aba="estoque" role="tabpanel" hidden>
       <div class="view-head"><h2>Estoque assado e fornadas</h2></div>
+      <div class="chart-grid">
+        <section class="chart-card"><h3>Estoque assado por produto</h3><p class="chart-help">Milheiros prontos no pátio e assados no forno, por formato e qualidade.</p>
+          <div class="dash-canvas"><canvas id="c-estoque" role="img" aria-label="Estoque assado no pátio e no forno"></canvas></div></section>
+        <section class="chart-card"><h3>Entrou x saiu em cada fornada</h3><p class="chart-help">Milheiros enfornados contra os contados na Desenforna (1ª + 2ª + Cru).</p>
+          <div class="dash-canvas"><canvas id="c-entrou-saiu" role="img" aria-label="Tijolos enfornados e desenfornados em cada fornada"></canvas></div></section>
+      </div>
       <div class="tables-layout">
         <section class="soft-box">
           <div class="box-head"><h3>Posição do estoque assado <button type="button" class="info" popovertarget="ajuda-estoque" aria-label="Mais informações">i</button></h3><a class="box-link" th:href="@{/estoque}">Ver estoque →</a></div>
@@ -229,7 +255,7 @@
               <td data-label="1ª qualidade" class="up" th:text="${f.primeira == null ? '—' : fmt.milheiros(b.primeira()) + ' mil (' + #numbers.formatDecimal(f.primeira, 1, 0) + '%)'}"></td>
               <td data-label="2ª qualidade" class="warn" th:text="${f.segunda == null ? '—' : fmt.milheiros(b.segunda()) + ' mil (' + #numbers.formatDecimal(f.segunda, 1, 0) + '%)'}"></td>
               <td data-label="Cru" class="down" th:text="${f.cru == null ? '—' : fmt.milheiros(b.cru()) + ' mil'}"></td>
-              <td data-label="Situação"><span class="tag" th:classappend="${inv ? 'tag-amber' : (b.fornada.recebendoEnforna ? 'tag-roxo' : (b.fornada.emAndamento ? 'tag-green' : 'tag-grey'))}" th:text="${inv ? '2ª > 1ª' : (b.fornada.recebendoEnforna ? 'Enchendo' : (b.fornada.emAndamento ? 'Desenfornando' : 'Fechada'))}"></span></td></tr>
+              <td data-label="Situação"><span class="tag" th:classappend="${inv ? 'tag-amber' : (b.fornada.recebendoEnforna ? 'tag-azul' : (b.fornada.emAndamento ? 'tag-green' : 'tag-grey'))}" th:text="${inv ? '2ª > 1ª' : (b.fornada.recebendoEnforna ? 'Enchendo' : (b.fornada.emAndamento ? 'Desenfornando' : 'Fechada'))}"></span></td></tr>
             <tr th:if="${porFornada.empty}"><td colspan="6" class="muted">Nenhuma fornada ainda.</td></tr>
           </tbody></table></div>
         </section>

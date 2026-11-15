@@ -6,7 +6,7 @@ skinparam shadowing false
 skinparam packageStyle rectangle
 skinparam defaultFontName Arial
 skinparam defaultFontSize 13
-title Casos de uso — SOCRE
+title Casos de uso — Sistema de Produção Cerâmica
 
 actor "Usuário" as Usuario
 actor "Registro de\nProdução" as Registro
@@ -18,7 +18,7 @@ Usuario <|-- Gestor
 Usuario <|-- Gerais
 Usuario <|-- Admin
 
-rectangle "SOCRE" {
+rectangle "Sistema de Produção Cerâmica" {
   usecase "Registrar produção" as Registrar
   usecase "Corrigir ou cancelar\nlançamento" as Corrigir
   usecase "Validar lançamentos" as Validar

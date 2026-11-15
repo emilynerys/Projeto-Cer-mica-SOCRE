@@ -101,11 +101,11 @@ class FluxoFornadaTest {
         var e = enfornas.criar(registro, f).getFirst();
         assertThat(e.getQuantidade()).isEqualTo(5000);
         assertThat(enfornas.avisos(e)).isNotEmpty(); // the Gestor still sees it when validating
-        // RN14: 46 lines, 2 always empty: 44 fit, adding every format, and confirming does not get past it.
-        var muitas = enforna(null, 43, null); muitas.setData(hoje().minusDays(1)); muitas.setConfirmarAvisos(true);
-        assertThatThrownBy(() -> enfornas.criar(registro, muitas)).isInstanceOf(RegraNegocioException.class).hasMessageContaining("Ainda cabem 42");
+        // RN14: 46 lines, 1 free for the esquente: 45 fit, adding every format, and confirming does not get past it.
+        var muitas = enforna(null, 44, null); muitas.setData(hoje().minusDays(1)); muitas.setConfirmarAvisos(true);
+        assertThatThrownBy(() -> enfornas.criar(registro, muitas)).isInstanceOf(RegraNegocioException.class).hasMessageContaining("Ainda cabem 43");
         var cheia = enforna(null, 30, null); cheia.setData(hoje().minusDays(1));
-        cheia.getItens().put(SEIS_FUROS, new EnfornaForm.Item(12, null, null));
+        cheia.getItens().put(SEIS_FUROS, new EnfornaForm.Item(13, null, null));
         assertThat(enfornas.criar(registro, cheia)).hasSize(2);
         var mais = enforna(null, 1, null); mais.setData(hoje().minusDays(2));
         assertThatThrownBy(() -> enfornas.criar(registro, mais)).hasMessageContaining("Ainda cabem 0");

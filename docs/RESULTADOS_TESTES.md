@@ -1,4 +1,4 @@
-# Resultados dos testes do SOCRE (09/11/2026)
+# Resultados dos testes do sistema (15/11/2026)
 
 ## 1. Testes automatizados
 
@@ -7,7 +7,7 @@ Executados com `scripts/testar.ps1` (JUnit, MockMvc e PostgreSQL real no banco s
 | Grupo (classe) | Testes | O que verifica |
 | --- | --- | --- |
 | Maromba e acesso (`FluxoMarombaTest`) | 16 | Login, perfis, quem lança, corrige e valida; envio repetido sem duplicar, inclusive simultâneo; controle de versão; valores inválidos; auditoria imutável no banco; rollback quando a auditoria falha |
-| Fornadas (`FluxoFornadaTest`) | 8 | Abertura pelo Gestor e numeração no mês; até duas em andamento; avisos e limite de 44 linhas; balanço e conclusão com diferença; correção e cancelamento com motivo; validação em lote; inventário inicial; horários da queima e velocidade |
+| Fornadas (`FluxoFornadaTest`) | 8 | Abertura pelo Gestor e numeração no mês; até duas em andamento; avisos e limite de 45 linhas; balanço e conclusão com diferença; correção e cancelamento com motivo; validação em lote; inventário inicial; horários da queima e velocidade |
 | Telas (`TelasEtapasTest`) | 13 | Enforna e Desenforna pela tela; validação por dia; inventário; fornadas e horários; Status do Forno e conferência com as fornadas; PDF; CSV; importação; cadastros do Administrador (inclui troca de senha obrigatória no primeiro acesso); filtros do painel; Gestor lançando já validado e estoque |
 | Segurança (`SegurancaTest`) | 6 | Atividade recente só para o Administrador; texto digitado exibido como texto (sem execução de script); senha só como resumo BCrypt e nunca na trilha; cabeçalhos de segurança e cookie protegido; login sem revelar se a conta existe e com token anti-falsificação; senha redefinida obriga troca |
 | Política de sessão (`PoliticaSessaoTest`) | 3 | 3 dias sem uso para o Registro de Produção; 15 dias após o login para os demais; sessão sem data de autenticação recusada |

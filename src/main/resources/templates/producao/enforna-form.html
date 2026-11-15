@@ -12,7 +12,7 @@
     <div class="kiln-gauge" th:if="${fornada != null}" th:attr="data-capacidade=${capacidade},data-ocupadas=${ocupadas}">
       <p>Fornada: <strong th:text="${fornada.identificacao}"></strong></p>
       <p><span data-ocupacao th:text="${ocupadas + ' de ' + capacidade + ' linhas ocupadas'}"></span> · <span data-restantes th:text="${'cabem mais ' + (capacidade - ocupadas)}"></span></p>
-      <p class="field-help">O forno tem 46 linhas, 23 de cada lado, e 2 sempre ficam vagas. A soma de 6 e 8 furos não pode passar de <span th:text="${capacidade}"></span>.</p>
+      <p class="field-help">O forno tem <span th:text="${capacidade + 1}"></span> linhas e 1 fica livre para o esquente. A soma de 6 e 8 furos não pode passar de <span th:text="${capacidade}"></span>.</p>
     </div>
     <div class="format-blocks">
       <fieldset class="format-block" th:each="formato : ${formatos}" data-enforna-item>

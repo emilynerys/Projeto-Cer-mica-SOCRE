@@ -7,7 +7,7 @@ skinparam defaultFontName Arial
 skinparam defaultFontSize 13
 hide empty methods
 hide circle
-title Classes de domínio — SOCRE
+title Classes de domínio — Sistema de Produção Cerâmica
 
 class UnidadeFabril {
   nome

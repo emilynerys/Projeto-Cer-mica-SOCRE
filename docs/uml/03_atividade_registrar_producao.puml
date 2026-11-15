@@ -99,8 +99,8 @@ fornada e unicidade no servidor;
 if (Linhas impossíveis?) then (sim)
   :Recusar e informar quantas linhas ainda cabem;
   note right
-    RN14 — bloqueio: Enforna acima de 44 linhas
-    na fornada (46 − 2 vagas, somando formatos);
+    RN14 — bloqueio: Enforna acima de 45 linhas
+    na fornada (46 − 1 livre para o esquente, somando formatos);
     Desenforna acima das linhas que restam.
   end note
   stop
