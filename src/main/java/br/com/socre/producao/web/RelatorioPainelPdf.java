@@ -14,9 +14,9 @@ import java.util.stream.Collectors;
 
 // RF27: the Indicadores screen as a PDF, with the same filters and rules and each stage's total kept apart.
 final class RelatorioPainelPdf {
-    private static final Color TINTA = new Color(0x30, 0x2b, 0x27), SUAVE = new Color(0x72, 0x6a, 0x63), LINHA = new Color(0xe5, 0xdf, 0xd7),
-        BARRO = new Color(0xa7, 0x41, 0x23), FUNDO = new Color(0xfa, 0xf9, 0xf7), CREME = new Color(0xf4, 0xe8, 0xdc),
-        VERDE = new Color(0x27, 0x60, 0x4b), VERMELHO = new Color(0x8d, 0x2e, 0x1f);
+    private static final Color TINTA = new Color(0x3e, 0x2d, 0x23), SUAVE = new Color(0x6b, 0x58, 0x4c), LINHA = new Color(0xe6, 0xe1, 0xd6),
+        BARRO = new Color(0xc9, 0x6a, 0x32), FUNDO = new Color(0xf9, 0xf7, 0xf0), CREME = new Color(0xef, 0xec, 0xe4),
+        VERDE = new Color(0x3f, 0x52, 0x3b), VERMELHO = new Color(0x9e, 0x47, 0x16);
     private static final Font MARCA = fonte(10, Font.BOLD, BARRO), TITULO = fonte(19, Font.BOLD, TINTA), SECAO = fonte(12, Font.BOLD, TINTA),
         TEXTO = fonte(9, Font.NORMAL, TINTA), FORTE = fonte(9, Font.BOLD, TINTA), PEQUENO = fonte(8, Font.NORMAL, SUAVE),
         CABECALHO = fonte(8, Font.BOLD, SUAVE), VALOR = fonte(15, Font.BOLD, TINTA);
@@ -29,8 +29,8 @@ final class RelatorioPainelPdf {
         var saida = new ByteArrayOutputStream();
         var doc = new Document(PageSize.A4, 40, 40, 40, 48);
         PdfWriter.getInstance(doc, saida);
-        doc.addTitle("Indicadores de produção"); doc.addCreator("Sistema de Produção Cerâmica");
-        var rodape = new HeaderFooter(new Phrase("Indicadores de produção · Página ", PEQUENO), true);
+        doc.addTitle("Dashboard de produção"); doc.addCreator("Sistema de Produção Cerâmica");
+        var rodape = new HeaderFooter(new Phrase("Dashboard de produção · Página ", PEQUENO), true);
         rodape.setBorder(Rectangle.NO_BORDER); rodape.setAlignment(Element.ALIGN_RIGHT);
         doc.setFooter(rodape);
         doc.open();
@@ -46,7 +46,7 @@ final class RelatorioPainelPdf {
 
     private static void cabecalho(Document doc, PainelController.Indicadores d, String unidade, String filtros, String autor, Instant quando) {
         doc.add(new Paragraph("Sistema de Produção Cerâmica", MARCA));
-        var titulo = new Paragraph("Indicadores de produção", TITULO);
+        var titulo = new Paragraph("Dashboard de produção", TITULO);
         titulo.setSpacingBefore(4); titulo.setSpacingAfter(8);
         doc.add(titulo);
         doc.add(new Paragraph("Unidade: " + unidade + "   ·   Período: " + FMT.data(d.inicio()) + " a " + FMT.data(d.fim())

@@ -6,7 +6,7 @@
   </div>
   <div class="notice success" role="status" th:if="${sucesso}" th:text="${sucesso}"></div>
 
-  <section class="panel form-panel" th:if="${jaImportado}"><div class="section-heading flush"><h2>Importação feita</h2><span class="badge validated">Concluída</span></div><p class="field-help">Os lançamentos importados aparecem na tela Lançamentos e nos Indicadores. Para corrigir algum deles, o Gestor de Produção abre o registro e corrige com motivo.</p></section>
+  <section class="panel form-panel" th:if="${jaImportado}"><div class="section-heading flush"><h2>Importação feita</h2><span class="badge validated">Concluída</span></div><p class="field-help">Os lançamentos importados aparecem na tela Lançamentos e no Dashboard. Para corrigir algum deles, o Gestor de Produção abre o registro e corrige com motivo.</p></section>
 
   <th:block th:unless="${jaImportado}">
   <section class="panel form-panel stack">

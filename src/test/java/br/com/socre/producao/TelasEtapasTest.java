@@ -306,7 +306,7 @@ class TelasEtapasTest {
             .andExpect(content().string(containsString("/painel/relatorio.pdf?inicio=" + hoje + "&amp;fim=" + hoje + "&amp;unidade=" + unidade.getId())));
         var pdf = mvc.perform(get("/painel/relatorio.pdf").param("unidade", unidade.getId().toString()).param("inicio", hoje).param("fim", hoje).with(sessaoGestor))
             .andExpect(status().isOk()).andExpect(content().contentType("application/pdf"))
-            .andExpect(header().string("Content-Disposition", "attachment; filename=\"indicadores-" + hoje + "-a-" + hoje + ".pdf\""))
+            .andExpect(header().string("Content-Disposition", "attachment; filename=\"dashboard-" + hoje + "-a-" + hoje + ".pdf\""))
             .andReturn().getResponse().getContentAsByteArray();
         var texto = new com.lowagie.text.pdf.parser.PdfTextExtractor(new com.lowagie.text.pdf.PdfReader(pdf)).getTextFromPage(1);
         assertThat(texto).contains(unidade.getNome()).contains("Etapas por formato").contains("6,44").contains("93%").contains(e.getFornada().getIdentificacao());

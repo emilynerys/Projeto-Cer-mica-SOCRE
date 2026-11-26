@@ -7,17 +7,17 @@
 
   <nav class="stage-cards" aria-label="Registrar produção">
     <a class="stage-card" th:href="@{/producao/maromba}">
-      <span class="stage-top"><span class="stage-plus" aria-hidden="true">+</span><span class="chip">Novo registro</span></span>
+      <span class="stage-top"><span class="stage-plus" aria-hidden="true">+</span></span>
       <strong>Maromba</strong>
       <span class="stage-foot"><span class="chip chip-soft">Produção do dia</span></span>
     </a>
     <a class="stage-card" th:href="@{/producao/enforna/nova}">
-      <span class="stage-top"><span class="stage-plus" aria-hidden="true">+</span><span class="chip">Novo registro</span></span>
+      <span class="stage-top"><span class="stage-plus" aria-hidden="true">+</span></span>
       <strong>Enforna</strong>
       <span class="stage-foot"><span class="chip" th:classappend="${en == null ? 'chip-alert' : 'chip-green'}" th:text="${en == null ? 'Nenhuma fornada aberta' : '● ' + en.fornada.identificacao}"></span></span>
     </a>
     <a class="stage-card" th:href="@{/producao/desenforna/nova}">
-      <span class="stage-top"><span class="stage-plus" aria-hidden="true">+</span><span class="chip">Novo registro</span></span>
+      <span class="stage-top"><span class="stage-plus" aria-hidden="true">+</span></span>
       <strong>Desenforna</strong>
       <span class="stage-foot"><span class="chip" th:classappend="${de == null ? 'chip-alert' : 'chip-green'}" th:text="${de == null ? 'Nenhuma fornada em andamento' : '● ' + de.fornada.identificacao}"></span></span>
     </a>

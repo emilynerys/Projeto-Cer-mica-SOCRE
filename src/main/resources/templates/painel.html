@@ -1,10 +1,10 @@
-<!DOCTYPE html><html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"><head th:replace="~{fragments/layout :: head('Indicadores')}"></head>
+<!DOCTYPE html><html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"><head th:replace="~{fragments/layout :: head('Dashboard')}"></head>
 <body class="tema-novo" th:classappend="${tv} ? 'modo-tv'" th:attr="data-tv=${tv ? 'true' : null}"><header th:replace="~{fragments/layout :: header}"></header>
 <main class="container painel" th:with="v=${d}, t=${etapasTotal}">
 
   <!-- Title, sum/average switch and the help that explains how to read the screen -->
   <div class="page-heading topbar">
-    <div><h1>Indicadores de produção <button type="button" class="info" popovertarget="ajuda-como-ler" aria-label="Como ler esta tela">i</button></h1></div>
+    <div><h1>Dashboard de produção <button type="button" class="info" popovertarget="ajuda-como-ler" aria-label="Como ler esta tela">i</button></h1></div>
     <div class="actions">
       <div class="segmented" role="group" aria-label="Como mostrar os números">
         <button type="button" data-modo="soma" aria-pressed="true">Soma do período</button><button type="button" data-modo="media" aria-pressed="false">Média por dia</button>

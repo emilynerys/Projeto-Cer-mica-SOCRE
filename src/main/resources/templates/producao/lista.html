@@ -31,7 +31,7 @@
       <tr th:each="d : ${dias}">
         <td data-label="Dia"><strong th:text="${fmt.data(d.data)}"></strong><small th:text="${d.unidade}"></small></td>
         <td data-label="Lançamentos" th:text="${d.resumo()}"></td>
-        <td data-label="Situação"><span class="badge pending" th:if="${d.pendentes() > 0}" th:text="${d.pendentes() + ' pendente(s)'}"></span><span class="badge validated" th:if="${d.pendentes() == 0}">Nada pendente</span></td>
+        <td data-label="Situação"><span class="badge pending" th:if="${d.pendentes() > 0}" th:text="${d.pendentes() + ' pendente(s)'}"></span></td>
         <td><button type="button" class="button quiet" th:attr="data-open-dialog=${d.id}">Ver lançamentos <span aria-hidden="true">→</span></button></td></tr>
     </tbody></table></div>
   </section>

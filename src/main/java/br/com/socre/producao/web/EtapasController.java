@@ -70,11 +70,11 @@ public class EtapasController {
         return "producao/enforna-form";
     }
     @PostMapping("/enforna/{id}/validar") String validarEnforna(@PathVariable UUID id, @RequestParam long versao, @AuthenticationPrincipal UsuarioAutenticado p, RedirectAttributes flash) {
-        return acao(() -> enfornas.validar(id, p, versao), "Registro validado. Os indicadores já consideram estes valores.", "/producao/enforna/" + id, flash);
+        return acao(() -> enfornas.validar(id, p, versao), "Registro validado. O dashboard já considera estes valores.", "/producao/enforna/" + id, flash);
     }
     @PostMapping("/enforna/{id}/cancelar") String cancelarEnforna(@PathVariable UUID id, @RequestParam long versao, @RequestParam(required = false) UUID idMotivo,
             @RequestParam(required = false) String textoMotivo, @AuthenticationPrincipal UsuarioAutenticado p, RedirectAttributes flash) {
-        return acao(() -> enfornas.cancelar(id, p, versao, idMotivo, textoMotivo), "Registro cancelado. Ele continua disponível para consulta, mas sai dos indicadores.", "/producao/enforna/" + id, flash);
+        return acao(() -> enfornas.cancelar(id, p, versao, idMotivo, textoMotivo), "Registro cancelado. Ele continua disponível para consulta, mas sai do dashboard.", "/producao/enforna/" + id, flash);
     }
     private void prepararEnforna(Model model, UsuarioAutenticado p, Enforna original) {
         model.addAttribute("registro", original);
@@ -140,11 +140,11 @@ public class EtapasController {
         return "producao/desenforna-form";
     }
     @PostMapping("/desenforna/{id}/validar") String validarDesenforna(@PathVariable UUID id, @RequestParam long versao, @AuthenticationPrincipal UsuarioAutenticado p, RedirectAttributes flash) {
-        return acao(() -> desenfornas.validar(id, p, versao), "Registro validado. Os indicadores já consideram estes valores.", "/producao/desenforna/" + id, flash);
+        return acao(() -> desenfornas.validar(id, p, versao), "Registro validado. O dashboard já considera estes valores.", "/producao/desenforna/" + id, flash);
     }
     @PostMapping("/desenforna/{id}/cancelar") String cancelarDesenforna(@PathVariable UUID id, @RequestParam long versao, @RequestParam(required = false) UUID idMotivo,
             @RequestParam(required = false) String textoMotivo, @AuthenticationPrincipal UsuarioAutenticado p, RedirectAttributes flash) {
-        return acao(() -> desenfornas.cancelar(id, p, versao, idMotivo, textoMotivo), "Registro cancelado. Ele continua disponível para consulta, mas sai dos indicadores.", "/producao/desenforna/" + id, flash);
+        return acao(() -> desenfornas.cancelar(id, p, versao, idMotivo, textoMotivo), "Registro cancelado. Ele continua disponível para consulta, mas sai do dashboard.", "/producao/desenforna/" + id, flash);
     }
     private void prepararDesenforna(Model model, UsuarioAutenticado p, Desenforna original) {
         model.addAttribute("registro", original);

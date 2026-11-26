@@ -129,7 +129,7 @@ public class PainelController {
         var filtros = new ArrayList<String>();
         if (d.etapa() != null) filtros.add("Etapa: " + ETAPAS.get(d.etapa()));
         if (formato != null) filtros.add("Formato: " + formatos.findById(formato).map(Formato::getNome).orElse("—"));
-        var arquivo = ContentDisposition.attachment().filename("indicadores-" + d.inicio() + "-a-" + d.fim() + ".pdf").build();
+        var arquivo = ContentDisposition.attachment().filename("dashboard-" + d.inicio() + "-a-" + d.fim() + ".pdf").build();
         return ResponseEntity.ok().contentType(MediaType.APPLICATION_PDF).header(HttpHeaders.CONTENT_DISPOSITION, arquivo.toString())
             .body(RelatorioPainelPdf.gerar(d, nomeUnidade, String.join("   ·   ", filtros), p.nome(), clock.instant()));
     }

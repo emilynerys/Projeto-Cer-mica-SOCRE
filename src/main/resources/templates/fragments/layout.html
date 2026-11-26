@@ -14,20 +14,28 @@
   <a class="side-brand" th:href="@{/}"><span class="side-logo"><img th:src="@{/favicon.svg}" alt="" width="30" height="30"></span><span>Produção<small>Controle da cerâmica</small></span></a>
   <nav class="side-nav" aria-label="Navegação principal">
     <p class="side-label">Menu</p>
+    <th:block th:fragment="links">
     <a th:if="${perfil == 'REGISTRO_PRODUCAO' or perfil == 'GESTOR_PRODUCAO'}" th:href="@{/lancamentos}" th:classappend="${lancar} ? 'active'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Lançamento</span></a>
     <a th:href="@{/fornadas}" th:classappend="${c.startsWith('/fornadas')} ? 'active'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 5 6 10.5a6 6 0 0 1-12 0C6 10 8.5 8 8.5 8s.5 3.5 3 3.5C11.5 7 12 3 12 3Z"/></svg><span>Fornadas</span></a>
     <a th:href="@{/status-forno}" th:classappend="${c.startsWith('/status-forno')} ? 'active'"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 10h16M4 15h16M10 4v16"/></svg><span>Status do Forno</span></a>
     <a th:if="${perfil != 'GESTOR_GERAL'}" th:href="@{/producao}" th:classappend="${c.startsWith('/producao') and !lancar} ? 'active'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg><span th:text="${perfil == 'REGISTRO_PRODUCAO' ? 'Histórico de registros' : 'Lançamentos'}">Lançamentos</span></a>
     <a th:if="${perfil != 'REGISTRO_PRODUCAO'}" th:href="@{/estoque}" th:classappend="${c.startsWith('/estoque')} ? 'active'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18v10H3zM3 9l3-4h12l3 4"/><path d="M8 13h2M14 13h2"/></svg><span>Estoque assado</span></a>
-    <a th:if="${perfil == 'GESTOR_PRODUCAO' or perfil == 'GESTOR_GERAL'}" th:href="@{/painel}" th:classappend="${c.startsWith('/painel')} ? 'active'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-8M12 20V5M19 20v-5"/></svg><span>Indicadores</span></a>
+    <a th:if="${perfil == 'GESTOR_PRODUCAO' or perfil == 'GESTOR_GERAL'}" th:href="@{/painel}" th:classappend="${c.startsWith('/painel')} ? 'active'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-8M12 20V5M19 20v-5"/></svg><span>Dashboard</span></a>
     <a th:if="${perfil == 'ADMINISTRADOR'}" th:href="@{/admin}" th:classappend="${c.startsWith('/admin') or c.startsWith('/inventario') or c.startsWith('/importacao') or c.startsWith('/atividade')} ? 'active'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span>Administração</span></a>
+    </th:block>
+    <!-- Phones only: opens the sheet below with the other items, the user card, Trocar senha and Sair. -->
+    <button type="button" class="side-more" popovertarget="side-sheet"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg><span>Mais</span></button>
   </nav>
-  <div class="side-user">
-    <span class="side-avatar" th:text="${#strings.toUpperCase(#strings.substring(usuarioAtual.nome, 0, 1))}">A</span>
-    <span class="side-user-name"><strong th:text="${usuarioAtual.nome}"></strong><small th:text="${usuarioAtual.perfil.descricao}"></small></span>
-    <div class="side-user-actions"><a th:href="@{/senha}">Trocar senha</a><form th:action="@{/logout}" method="post" data-logout><button type="submit">Sair</button></form></div>
+  <div id="side-sheet" class="side-sheet" popover>
+    <div class="side-sheet-head"><strong>Mais opções</strong><button type="button" class="side-sheet-close" popovertarget="side-sheet" popovertargetaction="hide">Fechar</button></div>
+    <nav class="side-sheet-links" aria-label="Outras telas"><th:block th:replace="~{fragments/layout :: links}"></th:block></nav>
+    <div class="side-user">
+      <span class="side-avatar" th:text="${#strings.toUpperCase(#strings.substring(usuarioAtual.nome, 0, 1))}">A</span>
+      <span class="side-user-name"><strong th:text="${usuarioAtual.nome}"></strong><small th:text="${usuarioAtual.perfil.descricao}"></small></span>
+      <div class="side-user-actions"><a th:href="@{/senha}">Trocar senha</a><form th:action="@{/logout}" method="post" data-logout><button type="submit">Sair</button></form></div>
+    </div>
+    <p class="side-dev" th:if="${ambienteDev}">Ambiente de demonstração · use dados de teste</p>
   </div>
-  <p class="side-dev" th:if="${ambienteDev}">Ambiente de demonstração · use dados de teste</p>
 </aside>
 <footer th:fragment="footer" class="site-footer"><span>Controle de produção da cerâmica</span><span>Registro claro. Produção acompanhada.</span></footer>
 </body></html>

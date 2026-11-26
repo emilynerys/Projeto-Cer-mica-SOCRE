@@ -6,7 +6,7 @@
   <form method="post" th:action="${formato == null} ? @{/admin/formatos} : @{/admin/formatos/{id}(id=${formato.id})}" class="panel form-panel stack">
     <label for="nome">Nome<input type="text" id="nome" name="nome" th:value="${form.nome}" maxlength="60" placeholder="Ex.: 8 furos" required></label>
     <label for="tijolosPorLinha">Tijolos por linha<input type="number" id="tijolosPorLinha" name="tijolosPorLinha" th:value="${form.tijolosPorLinha}" min="1" step="1" inputmode="numeric" required></label>
-    <label class="check-line" th:if="${formato != null}"><input type="checkbox" name="ativo" value="true" th:checked="${form.ativo}"> Formato ativo <span class="field-help">Formato inativo sai das telas de lançamento, mas o que já foi registrado continua nos Indicadores.</span></label>
+    <label class="check-line" th:if="${formato != null}"><input type="checkbox" name="ativo" value="true" th:checked="${form.ativo}"> Formato ativo <span class="field-help">Formato inativo sai das telas de lançamento, mas o que já foi registrado continua no Dashboard.</span></label>
     <input type="hidden" name="ativo" value="true" th:if="${formato == null}">
     <div class="actions"><button class="button primary" type="submit" th:text="${formato == null ? 'Criar formato' : 'Salvar alterações'}"></button><a class="button secondary" th:href="@{/admin}">Cancelar</a></div>
   </form>

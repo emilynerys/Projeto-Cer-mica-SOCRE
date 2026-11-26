@@ -68,8 +68,7 @@
 <!-- Gestor de Produção: records of the Registro waiting to be checked, with the way to check them. -->
 <div th:fragment="pendentes(pn, rotulo)" class="alert-bar" th:if="${pn.pendentes > 0}" role="status">
   <span class="alert-icon" aria-hidden="true">!</span>
-  <div><strong th:text="${pn.pendentes + ' lançamento(s) do Registro esperando validação'}"></strong> <span class="tag tag-amber">Pendente</span>
-    <p>A fornada só pode ser fechada depois que esses registros forem conferidos.</p></div>
+  <div><strong th:text="${pn.pendentes + ' lançamento(s) do Registro esperando validação'}"></strong> <span class="tag tag-amber">Pendente</span></div>
   <a class="button primary" th:href="@{/producao(situacao='PENDENTE')}" th:text="${rotulo + ' (' + pn.pendentes + ') →'}"></a>
 </div>
 </body></html>

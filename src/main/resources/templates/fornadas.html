@@ -44,7 +44,7 @@
           <td data-label="1ª qualidade" th:text="${fmt.inteiro(b.primeira())}"></td><td data-label="2ª qualidade" th:text="${fmt.inteiro(b.segunda())}"></td><td data-label="Cru" th:text="${fmt.inteiro(b.cru())}"></td><td data-label="Diferença" th:text="${fmt.inteiro(b.diferenca())}"></td></tr>
       </tbody></table></div>
 
-      <div class="block-head"><span class="block-title">Horários do fogo <span class="tag" th:classappend="${b.fornada.horariosDoFogoMarcados ? 'tag-green' : 'tag-amber'}" th:text="${b.fornada.horariosDoFogoMarcados ? 'Marcados' : 'Obrigatório para fechar'}"></span></span><small class="muted">Registre o início do esquente e o fim da queima desta fornada</small></div>
+      <div class="block-head"><span class="block-title">Horários do fogo <span class="tag" th:classappend="${b.fornada.horariosDoFogoMarcados ? 'tag-green' : 'tag-amber'}" th:text="${b.fornada.horariosDoFogoMarcados ? 'Marcados' : 'Obrigatório para fechar'}"></span></span></div>
       <div class="fire-steps">
         <div class="fire-step" th:each="m, ms2 : ${marcos}" th:with="valor=${m.name() == 'INICIO_ESQUENTE' ? b.fornada.inicioEsquente : b.fornada.fimQueima}">
           <div class="fire-step-head"><span class="step-number" th:text="${ms2.count}"></span><strong th:text="${m.descricao}"></strong><span class="tag" th:classappend="${valor == null ? 'tag-grey' : 'tag-green'}" th:text="${valor == null ? 'Não marcado' : fmt.horario(valor)}"></span></div>
@@ -72,7 +72,7 @@
               <a th:unless="${podeCorrigir}" class="button quiet" th:href="@{${r.etapa == 'Enforna' ? '/producao/enforna/' : '/producao/desenforna/'}{id}(id=${r.id})}">Abrir</a></td></tr>
         </tbody></table></div>
       </details>
-      <p class="field-help fornada-maps"><span th:if="${ms.empty}">Nenhum Status do Forno lançado enquanto esta fornada está aberta.</span>
+      <p class="field-help fornada-maps" th:unless="${ms.empty}">
         <th:block th:unless="${ms.empty}">Status do Forno desta fornada: <a th:each="m, mst : ${ms}" th:href="@{/status-forno(id=${m.id})}" th:text="${fmt.horario(m.dataHora) + (mst.last ? '' : ' · ')}"></a></th:block></p>
       <details class="close-box" th:if="${podeConcluir}"><summary class="button danger-outline"><span aria-hidden="true">🔒</span> Fechar esta fornada</summary>
         <form class="stack" th:action="@{/fornadas/{id}/concluir(id=${b.fornada.id})}" method="post"><input type="hidden" name="versao" th:value="${b.fornada.versao}">

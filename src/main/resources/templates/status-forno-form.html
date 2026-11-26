@@ -22,7 +22,7 @@
         <label>Status<select data-estado-lote><option value="">—</option><option th:each="e : ${estados}" th:value="${e}" th:text="${e.letra + ' · ' + e.descricao}"></option></select></label>
         <button type="button" class="button secondary" data-aplicar>Aplicar</button>
       </div>
-      <p class="field-help" role="status" data-preencher-msg>Ex.: da linha 2 até a 37, 8F, Esquente. Depois ajuste uma linha ou outra no mapa.</p>
+      <p class="field-help" role="status" data-preencher-msg></p>
     </fieldset>
 
     <div class="kiln-fire-bar" hidden data-fogo><p role="status" data-fogo-msg>Toque no número da linha onde o fogo está: as linhas em esquente antes dela viram Assado e ela vira Queima.</p><button type="button" class="button secondary" hidden data-fogo-desfazer>Desfazer</button></div>

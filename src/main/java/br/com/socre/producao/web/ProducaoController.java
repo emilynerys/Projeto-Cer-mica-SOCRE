@@ -202,14 +202,14 @@ public class ProducaoController {
     }
     @PostMapping("/{id}/validar") String validar(@PathVariable UUID id, @RequestParam long versao,
             @AuthenticationPrincipal UsuarioAutenticado p, RedirectAttributes flash) {
-        try { service.validar(id, p, versao); flash.addFlashAttribute("sucesso", "Registro validado. Os indicadores já consideram estes valores."); }
+        try { service.validar(id, p, versao); flash.addFlashAttribute("sucesso", "Registro validado. O dashboard já considera estes valores."); }
         catch (RegraNegocioException | OptimisticLockingFailureException e) { flash.addFlashAttribute("falha", "Não foi possível validar esta revisão. Confira o estado atual do registro."); }
         return "redirect:/producao/" + id;
     }
     // RN16: cancels a record that should not exist, with a reason from the list.
     @PostMapping("/{id}/cancelar") String cancelar(@PathVariable UUID id, @RequestParam long versao, @RequestParam(required = false) UUID idMotivo,
             @RequestParam(required = false) String textoMotivo, @AuthenticationPrincipal UsuarioAutenticado p, RedirectAttributes flash) {
-        try { service.cancelar(id, p, versao, idMotivo, textoMotivo); flash.addFlashAttribute("sucesso", "Registro cancelado. Ele continua disponível para consulta, mas sai dos indicadores."); }
+        try { service.cancelar(id, p, versao, idMotivo, textoMotivo); flash.addFlashAttribute("sucesso", "Registro cancelado. Ele continua disponível para consulta, mas sai do dashboard."); }
         catch (RegraNegocioException e) { flash.addFlashAttribute("falha", e.getMessage()); }
         catch (OptimisticLockingFailureException e) { flash.addFlashAttribute("falha", "Não foi possível cancelar esta revisão. Confira o estado atual do registro."); }
         return "redirect:/producao/" + id;

@@ -173,7 +173,7 @@ git diff --cached
 3. Registre uma **Enforna** com algumas linhas de cada formato: o sistema sugere a quantidade pelas linhas. Tente passar de 45 linhas para ver o bloqueio.
 4. Abra um registro pendente, corrija com motivo e veja o histórico.
 5. Saia e entre como **gestor**. Em **Lançamentos**, valide os registros do dia. Lance o **Status do Forno** e uma contagem do **Estoque**, registre uma **Desenforna** e veja o balanço da fornada.
-6. Abra **Indicadores**: só os lançamentos validados aparecem. Exporte o PDF.
+6. Abra **Dashboard**: só os lançamentos validados aparecem. Exporte o PDF.
 7. Entre como **geral** para consultar e como **admin** para ver os cadastros e a atividade recente. O Registro de Produção já não pode editar os registros validados.
 
 O rascunho sobrevive a recarregamentos na mesma aba. Sair da conta o remove; fechar a aba normalmente encerra esse armazenamento. Não há fila offline nem envio automático posterior. O botão **Descartar rascunho** permite carregar a versão atual do servidor após conflito de edição.
