@@ -206,9 +206,9 @@ if (kilnForm) {
   const undoSteps = [];
   const clearChanged = () => kilnForm.querySelectorAll(".kiln-changed").forEach(cell => cell.classList.remove("kiln-changed"));
   const setState = (n, value) => { const state = line(n, "estado"); if (state.value === value) return; state.value = value; paint(state); state.closest("td").classList.add("kiln-changed"); };
-  fire.hidden = false;
   kilnForm.querySelectorAll("[data-fogo-aqui]").forEach(button => button.addEventListener("click", () => {
     const target = Number(button.dataset.fogoAqui);
+    fire.hidden = false;
     if (line(target, "idFormato").value === "") { fireNote.textContent = "A linha " + target + " está vazia. Toque em uma linha com tijolo."; return; }
     const before = Array.from({ length: total }, (_, i) => line(i + 1, "estado").value);
     clearChanged();

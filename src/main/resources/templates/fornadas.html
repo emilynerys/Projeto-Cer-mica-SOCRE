@@ -1,10 +1,10 @@
 <!DOCTYPE html><html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"><head th:replace="~{fragments/layout :: head('Fornadas')}"></head>
 <body class="tema-novo"><header th:replace="~{fragments/layout :: header}"></header><main class="container" th:with="gestor=${usuarioAtual.perfil.name() == 'GESTOR_PRODUCAO'}, ativas=${emAndamento == null ? 0 : emAndamento.size()}">
-  <div class="page-heading topbar"><div><p class="eyebrow">Forno</p><h1>Fornadas</h1><p class="muted">O que entrou e saiu de cada fornada. O Gestor de Produção abre e fecha as fornadas.</p></div>
+  <div class="page-heading topbar"><div><h1>Fornadas</h1></div>
     <div class="actions">
       <form method="get" th:action="@{/fornadas}" class="inline-form" th:if="${usuarioAtual.perfil.name() != 'REGISTRO_PRODUCAO' and unidades.size() > 1}"><label>Unidade<select name="unidade" data-auto-submit><option th:each="u : ${unidades}" th:value="${u.id}" th:text="${u.nome}" th:selected="${u.id == unidadeSelecionada}"></option></select></label><noscript><button class="button secondary" type="submit">Ver</button></noscript></form>
       <div class="open-box" th:if="${gestor}">
-        <form th:if="${podeAbrir}" method="post" th:action="@{/fornadas/abrir}"><input type="hidden" name="unidade" th:value="${unidadeSelecionada}"><button class="button primary" type="submit"><span aria-hidden="true">+</span> Abrir nova fornada</button></form>
+        <form th:if="${podeAbrir}" method="post" th:action="@{/fornadas/abrir}"><input type="hidden" name="unidade" th:value="${unidadeSelecionada}"><button class="button accent" type="submit"><span aria-hidden="true">+</span> Abrir nova fornada</button></form>
         <button th:unless="${podeAbrir}" class="button secondary" type="button" disabled><span aria-hidden="true">+</span> Abrir nova fornada</button>
         <span class="open-limit" th:classappend="${ativas >= 2 ? 'is-full' : ''}"><strong th:text="${'Limite: ' + ativas + '/2 ativas'}"></strong><small th:text="${ativas >= 2 ? 'Feche a mais antiga para abrir outra' : 'Abra quando começarem a enfornar'}"></small></span>
       </div>
@@ -27,7 +27,20 @@
     <div class="fornada-head">
       <div><h3><span th:text="${b.fornada.identificacao}"></span> <span class="tag" th:classappend="${b.fornada.recebendoEnforna ? 'tag-fire' : 'tag-green'}" th:text="${b.fornada.recebendoEnforna ? '● Enchendo' : '● Desenfornando'}"></span></h3>
 </div>
-      <label class="check-chip" th:if="${b.formatos.size() > 1}"><input type="checkbox" data-detalhar checked> Detalhar por formato</label>
+      <div class="fornada-head-actions">
+        <label class="check-chip" th:if="${b.formatos.size() > 1}"><input type="checkbox" data-detalhar checked> Detalhar por formato</label>
+        <details class="fornada-records" th:unless="${usuarioAtual.perfil.name() == 'REGISTRO_PRODUCAO'}">
+          <summary class="button secondary"><span aria-hidden="true">☰</span> <span th:text="${'Lançamentos desta fornada (' + ls.size() + ')'}"></span></summary>
+          <p class="field-help" th:if="${ls.empty}">Nenhuma Enforna ou Desenforna nesta fornada ainda.</p>
+          <div class="table-wrap" th:unless="${ls.empty}"><table><thead><tr><th>Data</th><th>Etapa</th><th>Formato</th><th>Valores</th><th>Situação</th><th><span class="sr-only">Ação</span></th></tr></thead><tbody>
+          <tr th:each="r : ${ls}"><td data-label="Data" th:text="${fmt.data(r.data)}"></td><td data-label="Etapa" th:text="${r.etapa}"></td><td data-label="Formato" th:text="${r.formato.nome}"></td>
+            <td data-label="Valores" th:text="${r.etapa == 'Enforna' ? r.linhas + ' linhas · ' + fmt.inteiro(r.quantidade) + ' tijolos' : r.linhas + ' linhas · 1ª ' + fmt.inteiro(r.primeira) + ' · 2ª ' + fmt.inteiro(r.segunda) + ' · Cru ' + fmt.inteiro(r.cru)}"></td>
+            <td data-label="Situação"><span class="badge" th:classappend="${r.situacao.name() == 'PENDENTE' ? 'pending' : 'validated'}" th:text="${r.situacao.descricao}"></span></td>
+            <td><button th:if="${podeCorrigir}" type="button" class="button quiet" th:attr="data-open-dialog=${'corrigir-' + r.id}">Corrigir</button>
+              <a th:unless="${podeCorrigir}" class="button quiet" th:href="@{${r.etapa == 'Enforna' ? '/producao/enforna/' : '/producao/desenforna/'}{id}(id=${r.id})}">Abrir</a></td></tr>
+          </tbody></table></div>
+        </details>
+      </div>
     </div>
     <div class="notice success" role="status" th:if="${b.sugerirConclusao()}">Todas as linhas enfornadas já foram desenfornadas. Se o forno estiver vazio, o Gestor de Produção pode fechar a fornada.</div>
 
@@ -44,7 +57,12 @@
           <td data-label="1ª qualidade" th:text="${fmt.inteiro(b.primeira())}"></td><td data-label="2ª qualidade" th:text="${fmt.inteiro(b.segunda())}"></td><td data-label="Cru" th:text="${fmt.inteiro(b.cru())}"></td><td data-label="Diferença" th:text="${fmt.inteiro(b.diferenca())}"></td></tr>
       </tbody></table></div>
 
-      <div class="block-head"><span class="block-title">Horários do fogo <span class="tag" th:classappend="${b.fornada.horariosDoFogoMarcados ? 'tag-green' : 'tag-amber'}" th:text="${b.fornada.horariosDoFogoMarcados ? 'Marcados' : 'Obrigatório para fechar'}"></span></span></div>
+      <div class="block-head"><span class="block-title">Horários do fogo <span class="tag" th:classappend="${b.fornada.horariosDoFogoMarcados ? 'tag-green' : 'tag-amber'}" th:text="${b.fornada.horariosDoFogoMarcados ? 'Marcados' : 'Obrigatório para fechar'}"></span></span>
+        <details class="close-box" th:if="${podeConcluir}"><summary class="button danger-outline"><span aria-hidden="true">🔒</span> Fechar esta fornada</summary>
+        <form class="stack" th:action="@{/fornadas/{id}/concluir(id=${b.fornada.id})}" method="post"><input type="hidden" name="versao" th:value="${b.fornada.versao}">
+          <p class="field-help" th:if="${!b.fornada.horariosDoFogoMarcados}"><strong>Antes de fechar, marque o início do esquente e o fim da queima.</strong> Esses horários mostram como o fogo queimou.</p>
+          <p class="field-help" th:if="${b.fornada.horariosDoFogoMarcados}">Feche quando sair a última linha. A diferença entre o que saiu e o que entrou fica registrada.</p>
+          <button class="button primary" type="submit" th:disabled="${!b.fornada.horariosDoFogoMarcados}">Confirmar: fechar fornada</button></form></details></div>
       <div class="fire-steps">
         <div class="fire-step" th:each="m, ms2 : ${marcos}" th:with="valor=${m.name() == 'INICIO_ESQUENTE' ? b.fornada.inicioEsquente : b.fornada.fimQueima}">
           <div class="fire-step-head"><span class="step-number" th:text="${ms2.count}"></span><strong th:text="${m.descricao}"></strong><span class="tag" th:classappend="${valor == null ? 'tag-grey' : 'tag-green'}" th:text="${valor == null ? 'Não marcado' : fmt.horario(valor)}"></span></div>
@@ -60,25 +78,9 @@
       </div>
     </div>
 
-    <div class="fornada-foot">
-      <details class="fornada-records" th:unless="${usuarioAtual.perfil.name() == 'REGISTRO_PRODUCAO'}">
-        <summary class="button secondary"><span aria-hidden="true">☰</span> <span th:text="${'Lançamentos desta fornada (' + ls.size() + ')'}"></span></summary>
-        <p class="field-help" th:if="${ls.empty}">Nenhuma Enforna ou Desenforna nesta fornada ainda.</p>
-        <div class="table-wrap" th:unless="${ls.empty}"><table><thead><tr><th>Data</th><th>Etapa</th><th>Formato</th><th>Valores</th><th>Situação</th><th><span class="sr-only">Ação</span></th></tr></thead><tbody>
-          <tr th:each="r : ${ls}"><td data-label="Data" th:text="${fmt.data(r.data)}"></td><td data-label="Etapa" th:text="${r.etapa}"></td><td data-label="Formato" th:text="${r.formato.nome}"></td>
-            <td data-label="Valores" th:text="${r.etapa == 'Enforna' ? r.linhas + ' linhas · ' + fmt.inteiro(r.quantidade) + ' tijolos' : r.linhas + ' linhas · 1ª ' + fmt.inteiro(r.primeira) + ' · 2ª ' + fmt.inteiro(r.segunda) + ' · Cru ' + fmt.inteiro(r.cru)}"></td>
-            <td data-label="Situação"><span class="badge" th:classappend="${r.situacao.name() == 'PENDENTE' ? 'pending' : 'validated'}" th:text="${r.situacao.descricao}"></span></td>
-            <td><button th:if="${podeCorrigir}" type="button" class="button quiet" th:attr="data-open-dialog=${'corrigir-' + r.id}">Corrigir</button>
-              <a th:unless="${podeCorrigir}" class="button quiet" th:href="@{${r.etapa == 'Enforna' ? '/producao/enforna/' : '/producao/desenforna/'}{id}(id=${r.id})}">Abrir</a></td></tr>
-        </tbody></table></div>
-      </details>
-      <p class="field-help fornada-maps" th:unless="${ms.empty}">
+    <div class="fornada-foot" th:unless="${ms.empty}">
+      <p class="field-help fornada-maps">
         <th:block th:unless="${ms.empty}">Status do Forno desta fornada: <a th:each="m, mst : ${ms}" th:href="@{/status-forno(id=${m.id})}" th:text="${fmt.horario(m.dataHora) + (mst.last ? '' : ' · ')}"></a></th:block></p>
-      <details class="close-box" th:if="${podeConcluir}"><summary class="button danger-outline"><span aria-hidden="true">🔒</span> Fechar esta fornada</summary>
-        <form class="stack" th:action="@{/fornadas/{id}/concluir(id=${b.fornada.id})}" method="post"><input type="hidden" name="versao" th:value="${b.fornada.versao}">
-          <p class="field-help" th:if="${!b.fornada.horariosDoFogoMarcados}"><strong>Antes de fechar, marque o início do esquente e o fim da queima.</strong> Esses horários mostram como o fogo queimou.</p>
-          <p class="field-help" th:if="${b.fornada.horariosDoFogoMarcados}">Feche quando sair a última linha. A diferença entre o que saiu e o que entrou fica registrada.</p>
-          <button class="button primary" type="submit" th:disabled="${!b.fornada.horariosDoFogoMarcados}">Confirmar: fechar fornada</button></form></details>
     </div>
 
     <dialog th:if="${podeCorrigir}" th:each="r : ${ls}" th:id="${'corrigir-' + r.id}" class="day-dialog correction-dialog" th:attr="aria-labelledby=${'corrigir-' + r.id + '-titulo'}">

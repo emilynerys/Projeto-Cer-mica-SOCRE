@@ -1,11 +1,10 @@
 <!DOCTYPE html><html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"><head th:replace="~{fragments/layout :: head('Lançamento')}"></head>
 <body class="tema-novo"><header th:replace="~{fragments/layout :: header}"></header><main class="container" th:with="gestor=${usuarioAtual.perfil.name() == 'GESTOR_PRODUCAO'}, pn=${panorama}, en=${panorama.paraEnforna()}, de=${panorama.desenfornando()}">
-  <div class="page-heading topbar"><div><p class="eyebrow" th:text="${unidade.nome}"></p><h1>Lançamento</h1></div>
-    <div class="actions"><span class="fire-pill"><span class="dot" aria-hidden="true"></span><span th:text="${pn.fase}"></span><a th:href="@{/status-forno}" th:text="${gestor ? 'Atualizar' : 'Ver'}"></a></span></div></div>
+  <div class="page-heading topbar"><div><h1>Lançamento</h1></div></div>
   <div class="notice success" role="status" th:if="${sucesso}" th:text="${sucesso}"></div>
-  <th:block th:if="${gestor}"><th:block th:replace="~{fragments/panorama :: pendentes(${pn}, 'Revisar pendentes')}"></th:block></th:block>
+  <th:block th:if="${gestor}"><th:block th:replace="~{fragments/panorama :: pendentes(${pn}, 'Validar agora')}"></th:block></th:block>
 
-  <nav class="stage-cards" aria-label="Registrar produção">
+  <nav class="stage-cards is-centered" aria-label="Registrar produção">
     <a class="stage-card" th:href="@{/producao/maromba}">
       <span class="stage-top"><span class="stage-plus" aria-hidden="true">+</span></span>
       <strong>Maromba</strong>

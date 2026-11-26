@@ -698,3 +698,107 @@ tr.is-inverted td { background: #FBF3E4; }
 .kiln-fill legend { float: left; width: 100%; padding: 0; margin: 0 0 14px; }
 .kiln-fill legend + * { clear: both; }
 .kiln-fill [data-preencher-msg]:empty { display: none; }
+
+/* ---------- Figma "Fontes" (26/11/2026): six text sizes for the whole system and the redesigned screens ----------
+   Título da tela 28 · Seção e cartão 20 · Texto, campos e botões 16 · Menu, tabelas e rótulos 14 ·
+   Selos e legendas 12 · Números de destaque 32. Every screen uses only these sizes. */
+.tema-novo {
+  --fs-titulo: 1.75rem; --fs-secao: 1.25rem; --fs-texto: 1rem; --fs-rotulo: .875rem; --fs-selo: .75rem; --fs-destaque: 2rem;
+  font-size: var(--fs-texto);
+}
+/* Título da tela */
+.tema-novo h1, .tema-novo .topbar h1, .tema-novo .container.narrow > .page-heading h1 { font-size: var(--fs-titulo); letter-spacing: -.02em; }
+/* Seção e cartão */
+.tema-novo h2, .tema-novo .section-row h2, .tema-novo .summary-head h2, .tema-novo .records-panel .section-heading h2,
+.tema-novo .panel > .section-heading h2, .tema-novo .fornada-head h3, .tema-novo .stage-card strong, .tema-novo .view-head h2,
+.tema-novo .stock-form h2, .tema-novo .dialog-heading h2 { font-size: var(--fs-secao); }
+/* Texto, campos e botões */
+.tema-novo .button, .tema-novo input, .tema-novo select, .tema-novo textarea, .icon-button,
+.tema-novo .filters input, .tema-novo .filters select, .side-nav a, .side-brand, .tema-novo .kiln-card strong,
+.tema-novo .summary-panel .kiln-card strong, .alert-bar strong, .fire-step-head strong, .tema-novo .login-card label,
+.chart-card h3, .kpi h3, .quality-side h3, .soft-box h3, .pop, [popover].pop, .sintese-texto, .view-tabs button { font-size: var(--fs-texto); }
+/* Menu, tabelas e rótulos */
+.tema-novo td, .tema-novo label, .tema-novo .filters label, .tema-novo .field-help, .tema-novo .muted, .tema-novo small,
+.tema-novo .topbar .muted, .tema-novo .summary-head small, .side-user-name strong, .side-user-actions a, .side-user-actions button,
+.tema-novo td .button, .alert-bar p, .fire-facts, .fornada-foot .fornada-maps, .tema-novo .explanation, .rule-note, .summary-todo,
+.tema-novo .notice, .switcher button, .segmented button, .pill, .chip-btn, .chart-card .chart-help, .kpi-detalhe, .qty-line,
+.box-link, .tema-novo .login-help, .tema-novo .kiln-card p, .tema-novo .summary-panel .kiln-card p { font-size: var(--fs-rotulo); }
+/* Selos e legendas */
+.tema-novo th, .tema-novo .eyebrow, .tag, .chip, .tema-novo .badge, .side-label, .side-brand small, .side-user-name small,
+.kiln-card-label, .tema-novo .summary-panel .kiln-card-label, .tema-novo .summary-panel .kiln-card .tag, .tema-novo .stage-top .chip,
+.tema-novo .stage-foot .chip, .block-title, .period-label, .views-label, .kpi-rotulo, .sintese-label, .count, .open-limit strong,
+.open-limit small, .tema-novo .site-footer, .bar-legend, .kpi-comp, .format-stats small, .side-dev, .tema-novo .small,
+.view-tabs button small, .qbar span, .legend { font-size: var(--fs-selo); }
+/* Números de destaque */
+.kpi-valor strong, .stock-card strong, .gauge-big { font-size: var(--fs-destaque); }
+.tema-novo .kiln-map th, .tema-novo .kiln-map td { font-size: var(--fs-rotulo); }
+.tema-novo .kiln-map thead th { font-size: var(--fs-selo); }
+.tema-novo .kiln-edit select, .tema-novo .kiln-edit input, .tema-novo .kiln-edit .fire-here, .tema-novo .kiln-fire-bar p { font-size: var(--fs-rotulo); }
+.tema-novo .info { font-size: .66rem; }
+
+/* Side bar: menu items a little bigger, as in the Figma */
+.side-nav a { min-height: 44px; }
+
+/* Lançamento: stage cards centered (button, name, line, current fornada) */
+.tema-novo .stage-cards.is-centered { gap: 20px; margin: 4px 0 24px; }
+.tema-novo .stage-cards.is-centered .stage-card { align-items: center; text-align: center; padding: 24px 22px 20px; gap: 0; }
+.tema-novo .stage-cards.is-centered .stage-top { justify-content: center; margin-bottom: 14px; }
+.tema-novo .stage-cards.is-centered .stage-plus { width: 46px; height: 46px; font-size: 1.6rem; }
+.tema-novo .stage-cards.is-centered .stage-card strong { font-weight: 700; }
+.tema-novo .stage-cards.is-centered .stage-foot { align-self: stretch; justify-content: center; margin-top: 14px; padding-top: 14px; }
+.tema-novo .summary-panel .kiln-card { padding: 16px 18px 18px; }
+.tema-novo .summary-panel .kiln-card strong { line-height: 1.35; }
+
+/* Fornadas: terracotta "Abrir nova fornada", Lançamentos next to the title, Fechar next to the fire times */
+.tema-novo .button.accent { background: var(--tn-accent); color: var(--tn-on-dark); border: 1px solid var(--tn-accent); }
+.tema-novo .button.accent:hover { background: var(--tn-accent-dark); border-color: var(--tn-accent-dark); }
+.open-box { background: transparent; border: 0; padding: 0; gap: 12px; flex-direction: row-reverse; }
+.open-box .button { min-height: 46px; padding: 0 18px; }
+.open-limit { align-items: flex-end; text-align: right; padding-right: 0; }
+.open-limit strong { align-self: flex-end; }
+.fornada-head { flex-wrap: wrap; align-items: center; }
+.fornada-head-actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: wrap; margin-left: auto; }
+.fornada-head-actions:has(.fornada-records[open]) { flex-basis: 100%; }
+.fornada-card summary { list-style: none; cursor: pointer; }
+.fornada-card summary::-webkit-details-marker { display: none; }
+.fornada-head .fornada-records summary { min-height: 38px; padding: 6px 14px; }
+.fornada-records[open] { flex-basis: 100%; width: 100%; text-align: right; }
+.fornada-records summary { display: inline-flex; }
+.fornada-records[open] > :not(summary) { text-align: left; width: 100%; }
+.fornada-records .table-wrap { margin-top: 12px; background: var(--tn-card); border: 1px solid var(--tn-line); border-radius: 12px; }
+.block-head .close-box { margin-left: auto; }
+.block-head .close-box summary { min-height: 38px; padding: 6px 16px; }
+.block-head .close-box[open] { flex-basis: 100%; width: 100%; text-align: right; }
+.block-head .close-box summary { display: inline-flex; }
+.block-head .close-box[open] form { text-align: left; }
+.fire-step-form input, .fire-step-form .button { min-height: 40px; }
+
+/* Lançar status do forno: narrower page; the kiln table keeps that width and fits on one line per row */
+.tema-novo .container.status-form-page { max-width: 1074px; }
+.tema-novo .status-head-grid { grid-template-columns: minmax(220px, 280px) minmax(0, 1fr); }
+.tema-novo .kiln-edit table { width: 100%; }
+.tema-novo .kiln-edit th, .tema-novo .kiln-edit td { padding: 4px 6px; white-space: nowrap; }
+.tema-novo .kiln-edit select { width: 100%; min-width: 58px; padding: 4px 4px 4px 8px; }
+.tema-novo .kiln-edit .kiln-qty-input { width: 100%; min-width: 64px; max-width: 84px; }
+.tema-novo .kiln-edit .kiln-line { width: 1%; }
+.tema-novo .kiln-edit .fire-here { min-width: 40px; min-height: 34px; padding: 0 6px; white-space: nowrap; }
+/* Phones: the bottom menu keeps its small labels; the kiln table stays inside the screen */
+@media (max-width: 860px) {
+  .side-nav a, .side-more { font-size: .66rem; }
+}
+@media (max-width: 700px) {
+  .tema-novo .status-head-grid { grid-template-columns: minmax(0, 1fr); }
+  .tema-novo .kiln-edit th, .tema-novo .kiln-edit td { padding: 3px 1px; }
+  .tema-novo .kiln-edit select, .tema-novo .kiln-edit input, .tema-novo .kiln-edit .fire-here { font-size: var(--fs-selo); }
+  .tema-novo .kiln-edit select { min-width: 0; width: auto; padding: 2px 0 2px 3px; }
+  .tema-novo .kiln-edit .kiln-qty-input { min-width: 0; width: 40px; padding: 2px 3px; }
+  .tema-novo .kiln-edit .fire-here { min-width: 24px; padding: 0 2px; }
+}
+
+/* Login: SOCRE over the card, softer heading */
+.tema-novo .login-card h2 { font-size: 1.125rem; font-weight: 500; }
+.login-logo span { font-size: var(--fs-secao); font-weight: 800; letter-spacing: .06em; }
+
+/* Estoque assado: the three totals in the same cards as the kiln facts of Fornadas (26/11/2026) */
+.kiln-cards.stock-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 980px) { .kiln-cards.stock-summary { grid-template-columns: minmax(0, 1fr); } }

@@ -1,15 +1,17 @@
 <!DOCTYPE html><html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"><head th:replace="~{fragments/layout :: head('Lançar status do forno')}"></head>
-<body class="tema-novo"><header th:replace="~{fragments/layout :: header}"></header><main class="container">
+<body class="tema-novo"><header th:replace="~{fragments/layout :: header}"></header><main class="container status-form-page">
   <a class="back-link" th:href="@{/status-forno(unidade=${unidadeSelecionada})}">← Voltar ao Status do Forno</a>
-  <div class="page-heading"><div><p class="eyebrow">Forno</p><h1>Lançar status do forno</h1><p class="muted">Passe para cá o papel do forneiro. A tela já vem com o último status: mude só as linhas que mudaram.</p></div>
+  <div class="page-heading"><div><h1>Lançar status do forno <button type="button" class="info" popovertarget="ajuda-status" aria-label="Como preencher">i</button></h1>
+    <div id="ajuda-status" popover class="pop"><h3>Como preencher</h3><p>Toque no número da linha onde o fogo está: as linhas em esquente antes dela viram Assado e ela vira Queima.</p>
+      <p>Linha vazia: tijolo V e status —. A quantidade vem da referência do formato e pode ser mudada. E = Esquente · Q = Queima · A = Assado · C = Cru · D = Danificado. O resumo por formato é calculado ao salvar.</p></div></div>
     <form method="get" th:action="@{/status-forno/novo}" class="inline-form" th:if="${unidades.size() > 1}"><label>Unidade<select name="unidade" data-auto-submit><option th:each="u : ${unidades}" th:value="${u.id}" th:text="${u.nome}" th:selected="${u.id == unidadeSelecionada}"></option></select></label><noscript><button class="button secondary" type="submit">Ver</button></noscript></form>
   </div>
   <div class="notice error" role="alert" th:if="${mensagemErro}" th:text="${mensagemErro}"></div>
 
   <form th:if="${unidadeSelecionada != null}" method="post" th:action="@{/status-forno}" class="stack" data-status-forno>
     <input type="hidden" name="idUnidade" th:value="${unidadeSelecionada}">
-    <section class="panel form-panel"><div class="format-blocks">
-      <label for="dataHora">Data e hora do papel<input type="datetime-local" id="dataHora" name="dataHora" th:value="${form.dataHora}" th:max="${agora}" required></label>
+    <section class="panel form-panel"><div class="format-blocks status-head-grid">
+      <label for="dataHora">Data e horário<input type="datetime-local" id="dataHora" name="dataHora" th:value="${form.dataHora}" th:max="${agora}" required></label>
       <label for="observacao"><span>Observação <span class="muted">(opcional)</span></span><input type="text" id="observacao" name="observacao" th:value="${form.observacao}" maxlength="300" placeholder="Ex.: esquente iniciado às 12h de domingo"></label>
     </div></section>
 
@@ -25,7 +27,7 @@
       <p class="field-help" role="status" data-preencher-msg></p>
     </fieldset>
 
-    <div class="kiln-fire-bar" hidden data-fogo><p role="status" data-fogo-msg>Toque no número da linha onde o fogo está: as linhas em esquente antes dela viram Assado e ela vira Queima.</p><button type="button" class="button secondary" hidden data-fogo-desfazer>Desfazer</button></div>
+    <div class="kiln-fire-bar" hidden data-fogo><p role="status" data-fogo-msg></p><button type="button" class="button secondary" hidden data-fogo-desfazer>Desfazer</button></div>
     <section class="panel kiln-map kiln-edit table-wrap"><table>
       <caption class="sr-only">Linhas do forno: lado esquerdo e lado direito</caption>
       <thead><tr><th colspan="4" scope="colgroup">Esquerda</th><th colspan="4" scope="colgroup" class="kiln-side">Direita</th></tr>
@@ -48,7 +50,6 @@
             <option value="">—</option><option th:each="e : ${estados}" th:value="${e}" th:text="${e.letra}" th:title="${e.descricao}" th:selected="${e == c.estado}"></option></select></td></th:block>
       </tr></tbody>
     </table></section>
-    <p class="field-help">Linha vazia: tijolo V e status —. A quantidade vem da referência do formato e pode ser mudada. E = Esquente · Q = Queima · A = Assado · C = Cru · D = Danificado. O resumo por formato é calculado ao salvar.</p>
 
     <div class="actions"><button class="button primary" type="submit">Salvar status</button><a class="button secondary" th:href="@{/status-forno(unidade=${unidadeSelecionada})}">Cancelar</a></div>
   </form>
