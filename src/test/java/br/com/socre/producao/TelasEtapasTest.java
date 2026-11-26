@@ -192,6 +192,12 @@ class TelasEtapasTest {
         mvc.perform(get("/fornadas").param("unidade", unidade.getId().toString()).with(sessaoAdmin)).andExpect(status().isOk())
             .andExpect(content().string(containsString(f.getIdentificacao()))).andExpect(content().string(org.hamcrest.Matchers.not(containsString(">Corrigir<"))));
         mvc.perform(post("/fornadas/" + f.getId() + "/concluir").with(sessaoAdmin).with(csrf()).param("versao", "1")).andExpect(status().isForbidden());
+        // Gestor Geral only reads: each record of the load has an "Abrir" link to its own page.
+        var sessaoGeral = autenticado(usuario(Perfil.GESTOR_GERAL, null));
+        mvc.perform(get("/fornadas").param("unidade", unidade.getId().toString()).with(sessaoGeral)).andExpect(status().isOk())
+            .andExpect(content().string(containsString("href=\"/producao/enforna/" + e.getId() + "\"")))
+            .andExpect(content().string(org.hamcrest.Matchers.not(containsString("${r.etapa"))));
+        mvc.perform(get("/producao/enforna/" + e.getId()).with(sessaoGeral)).andExpect(status().isOk());
         mvc.perform(get("/producao/enforna/nova").with(sessaoGestor)).andExpect(status().isOk());
     }
 

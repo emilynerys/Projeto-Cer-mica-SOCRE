@@ -13,17 +13,18 @@
 
   <th:block th:if="${atual != null}">
   <section class="panel form-panel">
-    <div class="section-heading flush"><h2 th:text="${'Status de ' + fmt.horario(atual.dataHora)}"></h2>
+    <div class="section-heading flush"><h2><span th:text="${'Status de ' + fmt.horario(atual.dataHora)}"></span>
+      <th:block th:if="${conferencia != null and !conferencia.fornadas.isEmpty()}"><span class="tag" th:classappend="${conferencia.bate() ? 'tag-green' : 'tag-amber'}" th:text="${conferencia.bate() ? 'Bate com as fornadas' : 'Não bate com as fornadas'}"></span>
+        <button type="button" class="info" popovertarget="ajuda-conferencia" aria-label="Conferência com as fornadas">i</button></th:block></h2>
       <span class="badge" th:classappend="${atual.id == historico[0].id ? 'validated' : 'pending'}" th:text="${atual.id == historico[0].id ? 'Mais recente' : 'Status anterior'}"></span></div>
     <p class="field-help" th:unless="${atual.fornadas.empty}">Fornadas em andamento neste mapa: <strong th:text="${#strings.listJoin(atual.fornadas.![identificacao], ' e ')}"></strong>.</p>
     <p class="kiln-note" th:if="${atual.observacao != null}" th:text="${atual.observacao}"></p>
 
+    <!-- Map against the loads in progress: a tag beside the title, the details inside the (i). -->
     <div class="kiln-check" th:if="${conferencia != null}" data-conferencia>
       <p class="field-help" th:if="${conferencia.fornadas.isEmpty()}">Nenhuma fornada em andamento para comparar com o mapa.</p>
-      <th:block th:unless="${conferencia.fornadas.isEmpty()}">
-        <div class="notice" th:classappend="${conferencia.bate() ? 'success' : 'warning'}" role="status"><span th:text="${conferencia.mensagem()}"></span>
-          <ul th:unless="${conferencia.bate()}"><li th:each="l : ${conferencia.formatos}" th:unless="${l.bate()}" th:text="|${l.formato.sigla}: ${l.pelasFornadas} pelas fornadas, ${l.noMapa} no mapa|"></li></ul></div>
-      </th:block>
+      <div id="ajuda-conferencia" popover class="pop" th:unless="${conferencia.fornadas.isEmpty()}"><h3>Conferência com as fornadas</h3><p th:text="${conferencia.mensagem()}"></p>
+        <ul th:unless="${conferencia.bate()}"><li th:each="l : ${conferencia.formatos}" th:unless="${l.bate()}" th:text="|${l.formato.sigla}: ${l.pelasFornadas} pelas fornadas, ${l.noMapa} no mapa|"></li></ul></div>
     </div>
 
     <div class="kiln-layout">

@@ -37,7 +37,7 @@
             <td data-label="Valores" th:text="${r.etapa == 'Enforna' ? r.linhas + ' linhas · ' + fmt.inteiro(r.quantidade) + ' tijolos' : r.linhas + ' linhas · 1ª ' + fmt.inteiro(r.primeira) + ' · 2ª ' + fmt.inteiro(r.segunda) + ' · Cru ' + fmt.inteiro(r.cru)}"></td>
             <td data-label="Situação"><span class="badge" th:classappend="${r.situacao.name() == 'PENDENTE' ? 'pending' : 'validated'}" th:text="${r.situacao.descricao}"></span></td>
             <td><button th:if="${podeCorrigir}" type="button" class="button quiet" th:attr="data-open-dialog=${'corrigir-' + r.id}">Corrigir</button>
-              <a th:unless="${podeCorrigir}" class="button quiet" th:href="@{${r.etapa == 'Enforna' ? '/producao/enforna/' : '/producao/desenforna/'}{id}(id=${r.id})}">Abrir</a></td></tr>
+              <a th:unless="${podeCorrigir}" class="button quiet" th:href="${r.etapa == 'Enforna'} ? @{/producao/enforna/{id}(id=${r.id})} : @{/producao/desenforna/{id}(id=${r.id})}">Abrir</a></td></tr>
           </tbody></table></div>
         </details>
       </div>
