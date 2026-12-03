@@ -1,11 +1,13 @@
 @startuml
+' Revisado em 09/11/2026: fornada aberta pelo Gestor, Gestor também registra e bloqueios da RN14.
 skinparam shadowing false
 skinparam defaultFontName Arial
 skinparam defaultFontSize 13
 title Atividade — registro guiado de produção
 
 start
-:Verificar sessão e perfil Registro de Produção;
+:Verificar sessão e perfil
+(Registro de Produção ou Gestor de Produção);
 if (Acesso permitido?) then (sim)
 else (não)
   :Solicitar login ou informar falta de permissão;
@@ -22,14 +24,19 @@ else (não)
   :Listar fornadas em andamento da unidade
   (até duas: uma saindo, outra entrando);
   if (Etapa = Enforna?) then (sim)
-    :Selecionar a fornada que está recebendo Enforna
-    ou escolher "Nova fornada";
+    if (O Gestor abriu uma fornada?) then (sim)
+      :Mostrar a fornada aberta por último
+      (a Enforna vai sempre para ela);
+    else (não)
+      :Informar que o Gestor de Produção
+      precisa abrir a fornada;
+      stop
+    endif
     note right
-      "Nova fornada" gera o número sequencial
-      do mês (RN06) e só aparece quando nenhuma
-      fornada está recebendo Enforna, isto é,
-      quando a anterior já foi marcada como
-      "Enforna concluída" (RN08).
+      Só o Gestor de Produção abre a fornada,
+      com número sequencial do mês (RN06, RN08).
+      Ao abrir a nova, a anterior deixa de
+      receber Enforna.
     end note
     :Por formato: linhas enfornadas e
     tijolos por linha (preenchido com a referência);
@@ -59,11 +66,10 @@ repeat
     if (Algum valor fora do esperado?) then (sim)
       :Exibir aviso "Está certo?" com o motivo;
       note right
-        RN14 — aviso, nunca bloqueio:
-        linhas acima da capacidade do forno;
-        quantidade acima de linhas x referência;
-        Desenforna acima do enfornado na fornada;
-        produção muito diferente da média recente.
+        RN14 — aviso com confirmação:
+        Enforna acima de linhas x referência;
+        Desenforna (1ª + 2ª + Cru) acima de
+        linhas x referência.
         Confirmação com um toque; o Gestor de
         Produção vê o aviso na validação.
       end note
@@ -90,14 +96,24 @@ endif
 
 :Revalidar sessão, perfil, unidade, campos,
 fornada e unicidade no servidor;
+if (Linhas impossíveis?) then (sim)
+  :Recusar e informar quantas linhas ainda cabem;
+  note right
+    RN14 — bloqueio: Enforna acima de 45 linhas
+    na fornada (46 − 1 livre para o esquente, somando formatos);
+    Desenforna acima das linhas que restam.
+  end note
+  stop
+endif
 if (Existe registro não cancelado com a mesma chave?) then (sim)
   :Recusar duplicidade e oferecer Meus Registros;
   stop
 endif
 if (Demais regras atendidas?) then (sim)
-  :Gravar um registro Pendente por formato com quantidade > 0
+  :Gravar um registro por formato com quantidade > 0
   na tabela da etapa (Maromba, Enforna ou Desenforna) e a
-  auditoria em uma única transação (e a nova fornada, se escolhida);
+  auditoria em uma única transação: Pendente se lançado pelo
+  Registro de Produção, Validado se lançado pelo Gestor (RN04);
 else (não)
   :Informar erro e manter dados para correção;
   stop

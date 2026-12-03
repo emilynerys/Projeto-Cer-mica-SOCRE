@@ -1,40 +1,283 @@
-<!DOCTYPE html><html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"><head th:replace="~{fragments/layout :: head('Indicadores')}"></head>
-<body><header th:replace="~{fragments/layout :: header}"></header><main class="container">
-  <div class="page-heading"><div><p class="eyebrow">Visão da produção</p><h1>Indicadores de produção</h1><p class="muted">Volumes conferidos e validados pelo Gestor de Produção.</p></div><span class="badge validated">Somente validados</span></div>
-  <section class="panel"><form th:action="@{/painel}" method="get" class="filters"><label>Unidade<select name="unidade"><option value="">Todas as unidades</option><option th:each="u : ${unidades}" th:value="${u.id}" th:text="${u.nome}" th:selected="${u.id == unidadeSelecionada}"></option></select></label><label>De<input type="date" name="inicio" th:value="${inicio}" required></label><label>Até<input type="date" name="fim" th:value="${fim}" required></label><button type="submit" class="button secondary">Atualizar painel</button></form></section>
-  <div class="metric-grid"><section class="metric accent"><span>Maromba no período</span><strong th:text="${fmt.milheiros(total)}"></strong><small>milheiros · <span th:text="${fmt.inteiro(total)}"></span> tijolos</small></section><section class="metric" th:each="formato : ${formatos}"><span th:text="${formato.nome}"></span><strong th:text="${fmt.milheiros(totalPorFormato.getOrDefault(formato.id, 0L))}"></strong><small>milheiros</small></section></div>
-  <p class="explanation">Estes volumes representam a etapa de Maromba. Não equivalem à produção acabada.</p>
-  <h2>Forno no período</h2>
-  <div class="stage-grid">
-    <section class="metric"><span>Enforna</span><strong th:text="${fmt.milheiros(etapasTotal.enforna)}"></strong><small th:text="${'milheiros · ' + fmt.inteiro(etapasTotal.linhasEnfornadas) + ' linhas'}"></small></section>
-    <section class="metric"><span>Desenforna</span><strong th:text="${fmt.milheiros(etapasTotal.desenfornado())}"></strong><small th:text="${'milheiros · ' + fmt.inteiro(etapasTotal.linhasDesenfornadas) + ' linhas'}"></small></section>
-    <section class="metric accent"><span>Produção acabada (1ª + 2ª)</span><strong th:text="${fmt.milheiros(etapasTotal.acabado())}"></strong><small>milheiros prontos para venda</small></section>
-    <section class="metric"><span>Cru que saiu do forno</span><strong th:text="${fmt.milheiros(etapasTotal.cru)}"></strong><small>milheiros · voltam a ser queimados</small></section>
-    <section class="metric"><span>1ª qualidade</span><strong th:text="${etapasTotal.percentualPrimeira() == null ? '—' : etapasTotal.percentualPrimeira() + '%'}"></strong><small>do que saiu do forno</small></section>
-  </div>
-  <section class="panel records-panel"><div class="section-heading"><h2>Etapas por formato</h2><span class="muted">Unidade: milheiros</span></div><div class="table-wrap"><table><thead><tr><th>Formato</th><th>Maromba</th><th>Enforna</th><th>Desenfornado</th><th>1ª</th><th>2ª</th><th>Cru</th><th>Acabado</th></tr></thead><tbody>
-    <tr th:each="e : ${etapas}"><td data-label="Formato" th:text="${e.nome}"></td><td data-label="Maromba" th:text="${fmt.milheiros(e.maromba)}"></td><td data-label="Enforna" th:text="${fmt.milheiros(e.enforna)}"></td><td data-label="Desenfornado" th:text="${fmt.milheiros(e.desenfornado())}"></td><td data-label="1ª" th:text="${fmt.milheiros(e.primeira)}"></td><td data-label="2ª" th:text="${fmt.milheiros(e.segunda)}"></td><td data-label="Cru" th:text="${fmt.milheiros(e.cru)}"></td><td data-label="Acabado" th:text="${fmt.milheiros(e.acabado())}"></td></tr>
-    <tr class="total-row"><td data-label="Formato"><strong>Total</strong></td><td data-label="Maromba" th:text="${fmt.milheiros(etapasTotal.maromba)}"></td><td data-label="Enforna" th:text="${fmt.milheiros(etapasTotal.enforna)}"></td><td data-label="Desenfornado" th:text="${fmt.milheiros(etapasTotal.desenfornado())}"></td><td data-label="1ª" th:text="${fmt.milheiros(etapasTotal.primeira)}"></td><td data-label="2ª" th:text="${fmt.milheiros(etapasTotal.segunda)}"></td><td data-label="Cru" th:text="${fmt.milheiros(etapasTotal.cru)}"></td><td data-label="Acabado" th:text="${fmt.milheiros(etapasTotal.acabado())}"></td></tr>
-  </tbody></table></div></section>
-  <p class="explanation">Só entram registros validados.</p>
+<!DOCTYPE html><html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"><head th:replace="~{fragments/layout :: head('Dashboard')}"></head>
+<body class="tema-novo" th:classappend="${tv} ? 'modo-tv'" th:attr="data-tv=${tv ? 'true' : null}"><header th:replace="~{fragments/layout :: header}"></header>
+<main class="container painel" th:with="v=${d}, t=${etapasTotal}">
 
-  <h2>Produção por fornada</h2>
-  <section class="panel records-panel"><div class="section-heading"><h2>Últimas fornadas</h2><span class="muted">Comparação com a fornada anterior</span></div>
-    <div class="empty-state" th:if="${porFornada.empty}"><h3>Nenhuma fornada ainda</h3><p>As fornadas aparecem aqui quando o Gestor de Produção abrir a primeira.</p></div>
-    <div class="table-wrap" th:unless="${porFornada.empty}"><table><thead><tr><th>Fornada</th><th>Enfornado</th><th>Desenfornado</th><th>1ª qualidade</th><th>2ª qualidade</th><th>Cru</th></tr></thead><tbody>
-      <tr th:each="f : ${porFornada}">
-        <td data-label="Fornada"><strong th:text="${f.balanco.fornada.identificacao}"></strong><small th:text="${(f.balanco.fornada.emAndamento ? 'Em andamento' : 'Fechada') + (unidades.size() > 1 ? ' · ' + f.unidade : '')}"></small></td>
-        <td data-label="Enfornado" th:text="${fmt.inteiro(f.balanco.tijolosEnfornados()) + ' (' + f.balanco.linhasEnfornadas() + ' linhas)'}"></td>
-        <td data-label="Desenfornado" th:text="${fmt.inteiro(f.balanco.tijolosDesenfornados()) + ' (' + f.balanco.linhasDesenfornadas() + ' linhas)'}"></td>
-        <td data-label="1ª qualidade"><span th:text="${fmt.inteiro(f.balanco.primeira())}"></span><small th:if="${f.primeira != null}"><span th:text="${#numbers.formatDecimal(f.primeira, 1, 0) + '%'}"></span>
-          <span th:if="${f.variacaoPrimeira != null}" class="trend" th:classappend="${f.variacaoPrimeira >= 0 ? 'up' : 'down'}" th:text="${f.setaPrimeira()}"></span></small></td>
-        <td data-label="2ª qualidade"><span th:text="${fmt.inteiro(f.balanco.segunda())}"></span><small th:if="${f.segunda != null}" th:text="${#numbers.formatDecimal(f.segunda, 1, 0) + '%'}"></small></td>
-        <td data-label="Cru"><span th:text="${fmt.inteiro(f.balanco.cru())}"></span><small th:if="${f.cru != null}"><span th:text="${#numbers.formatDecimal(f.cru, 1, 0) + '%'}"></span>
-          <span th:if="${f.variacaoCru != null}" class="trend" th:classappend="${f.variacaoCru <= 0 ? 'up' : 'down'}" th:text="${f.setaCru()}"></span></small></td></tr>
-    </tbody></table></div>
+  <!-- Title, sum/average switch and the help that explains how to read the screen -->
+  <div class="page-heading topbar">
+    <div><h1>Dashboard de produção <button type="button" class="info" popovertarget="ajuda-como-ler" aria-label="Como ler esta tela">i</button></h1></div>
+    <div class="actions">
+      <div class="segmented" role="group" aria-label="Como mostrar os números">
+        <button type="button" data-modo="soma" aria-pressed="true">Soma do período</button><button type="button" data-modo="media" aria-pressed="false">Média por dia</button>
+      </div>
+      <button type="button" class="icon-button" popovertarget="ajuda-media">ⓘ O que é média?</button>
+      <a class="icon-button only-icon" th:unless="${tv}" th:href="@{/painel/relatorio.pdf(inicio=${inicio},fim=${fim},unidade=${unidadeSelecionada},etapa=${etapaSelecionada},formato=${formatoSelecionado})}" title="Exportar PDF"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span class="sr-only">Exportar PDF</span></a>
+      <a class="icon-button only-icon" th:unless="${tv}" th:href="@{/painel(inicio=${inicio},fim=${fim},unidade=${unidadeSelecionada},etapa=${etapaSelecionada},formato=${formatoSelecionado},tv=true)}" title="Tela cheia"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span class="sr-only">Tela cheia</span></a>
+      <a class="icon-button" th:if="${tv}" th:href="@{/painel(inicio=${inicio},fim=${fim},unidade=${unidadeSelecionada},etapa=${etapaSelecionada},formato=${formatoSelecionado})}">Sair da tela cheia</a>
+    </div>
+  </div>
+  <div id="ajuda-como-ler" popover class="pop"><h3>Como ler esta tela</h3>
+    <p>1. Escolha o período em cima (hoje, esta semana, este mês, mês passado).</p>
+    <p>2. A faixa escura conta o resumo do período em uma frase.</p>
+    <p>3. Os cartões mostram quanto foi feito. A etiqueta embaixo compara com o período anterior: <strong class="up">▲ verde</strong> é melhora, <strong class="down">▼ vermelho</strong> é piora.</p>
+    <p>4. Embaixo, escolha uma das 4 partes para ver os detalhes: forno, qualidade, produção de cada dia e estoque.</p>
+    <p>Só entram lançamentos já conferidos pelo Gestor de Produção. 1 milheiro = 1.000 tijolos.</p></div>
+  <div id="ajuda-media" popover class="pop"><h3>O que é média por dia?</h3>
+    <p>É o total do período dividido pelos dias do período.</p>
+    <p th:text="${'Neste período são ' + diasPeriodo + ' dia(s). Se a Maromba fez 30 milheiros em 10 dias, a média é 3 milheiros por dia.'}"></p>
+    <p>Use a média para comparar períodos de tamanhos diferentes, como uma semana com um mês.</p></div>
+
+  <!-- Period and filters -->
+  <section class="panel filters-panel" th:unless="${tv}">
+    <nav class="period-pills" aria-label="Períodos prontos"><span class="period-label">Período:</span>
+      <a th:each="a : ${atalhos}" class="pill" th:classappend="${a.inicio == inicio and a.fim == fim ? 'is-current' : ''}" th:attr="aria-current=${a.inicio == inicio and a.fim == fim ? 'true' : null}"
+         th:href="@{/painel(inicio=${a.inicio},fim=${a.fim},unidade=${unidadeSelecionada},etapa=${etapaSelecionada},formato=${formatoSelecionado})}"><span th:text="${a.nome}"></span><span class="tag tag-amber" th:if="${a.alerta != null}" th:text="${'Alerta: ' + a.alerta}"></span></a>
+    </nav>
+    <form th:action="@{/painel}" method="get" class="filters painel-filters">
+      <label th:if="${unidades.size() > 1}">Unidade<select name="unidade"><option value="">Todas as unidades</option><option th:each="u : ${unidades}" th:value="${u.id}" th:text="${u.nome}" th:selected="${u.id == unidadeSelecionada}"></option></select></label>
+      <label>De<input type="date" name="inicio" th:value="${inicio}" required></label><label>Até<input type="date" name="fim" th:value="${fim}" required></label>
+      <label>Etapa<select name="etapa"><option value="">Todas as etapas</option><option th:each="e : ${opcoesEtapa}" th:value="${e.key}" th:text="${e.value}" th:selected="${e.key == etapaSelecionada}"></option></select></label>
+      <label>Formato<select name="formato"><option value="">Todos os formatos</option><option th:each="f : ${opcoesFormato}" th:value="${f.id}" th:text="${f.nome}" th:selected="${f.id == formatoSelecionado}"></option></select></label>
+      <button type="submit" class="button primary">Atualizar painel</button>
+    </form>
   </section>
-  <p class="explanation">Por fornada entram os lançamentos ainda pendentes também, como na tela Fornadas. A seta compara a porcentagem com a fornada anterior: verde é melhora (mais 1ª, menos cru). Fornada em andamento ainda pode mudar.</p>
-  <h2>Maromba por dia</h2>
-  <div class="notice" th:if="${diasSemRegistro != null and !diasSemRegistro.empty}"><strong th:text="${diasSemRegistro.size() + ' dia(s) sem registro de Maromba na unidade selecionada.'}"></strong><p>Ausência de registro não significa produção zero. Lançamentos pendentes contam como registrados, mas não entram nos volumes acima.</p><details><summary>Ver datas</summary><p class="date-list"><span th:each="dia : ${diasSemRegistro}" th:text="${fmt.data(dia)}"></span></p></details></div>
-  <section class="panel records-panel"><div class="section-heading"><h2>Maromba registrada</h2><span class="muted">Unidade: milheiros</span></div><div class="empty-state" th:if="${diarios.empty}"><h3>Aguardando lançamentos validados</h3><p>O painel será atualizado quando o Gestor conferir a produção.</p></div><div class="table-wrap" th:unless="${diarios.empty}"><table><thead><tr><th>Data</th><th th:each="formato : ${formatos}" th:text="${formato.nome}"></th><th>Total de Maromba</th></tr></thead><tbody><tr th:each="d : ${diarios}"><td data-label="Data" th:text="${fmt.data(d.data)}"></td><td th:each="formato : ${formatos}" th:attr="data-label=${formato.nome}" th:text="${fmt.milheiros(d.porFormato.getOrDefault(formato.id, 0L))}"></td><td data-label="Maromba" th:text="${fmt.milheiros(d.total)}"></td></tr></tbody></table></div></section>
+
+  <!-- The period in one sentence -->
+  <section class="sintese" aria-label="Resumo do período">
+    <div><p class="sintese-label" th:text="${'Resumo do período · ' + fmt.data(inicio) + ' a ' + fmt.data(fim)}"></p><p class="sintese-texto" th:text="${sintese}"></p></div>
+    <button type="button" class="button light" data-ir-aba="qualidade">Ver 1ª x 2ª →</button>
+  </section>
+
+  <!-- Cards: what was made, compared with the period before -->
+  <script type="application/json" id="dados-painel" th:utext="${graficos}"></script>
+  <div class="kpi-row">
+    <article class="kpi" th:each="k, st : ${kpis}" th:classappend="${'tom-' + k.tom}">
+      <div class="kpi-top"><span class="kpi-rotulo" th:text="${k.rotulo}"></span><button type="button" class="info" th:attr="popovertarget=${'ajuda-kpi-' + st.index}" aria-label="O que é este número?">i</button></div>
+      <h3 th:text="${k.titulo}"></h3>
+      <p class="kpi-valor"><strong th:attr="data-soma=${k.soma},data-media=${k.media}" th:text="${k.soma}"></strong> <small th:attr="data-soma=${k.unidadeSoma},data-media=${k.unidadeMedia}" th:text="${k.unidadeSoma}"></small></p>
+      <p class="kpi-detalhe" th:text="${k.detalhe}"></p>
+      <div class="kpi-spark" th:attr="data-spark=${k.tom}" aria-hidden="true"><canvas></canvas></div>
+      <p class="kpi-comp" th:if="${k.seta != '='}" th:classappend="${k.bom == null ? 'is-neutro' : (k.bom ? 'is-bom' : 'is-ruim')}"><span th:text="${k.seta}"></span> <span th:attr="data-soma=${k.comparacaoSoma},data-media=${k.comparacaoMedia}" th:text="${k.comparacaoSoma}"></span></p>
+      <div th:id="${'ajuda-kpi-' + st.index}" popover class="pop"><h3 th:text="${k.titulo}"></h3><p th:text="${k.ajuda}"></p>
+        <p th:if="${k.seta != '='}">A etiqueta de baixo compara com o mesmo número de dias logo antes do período escolhido.</p>
+        <p th:if="${k.seta == '='}"><strong>Comparação:</strong> <span th:text="${k.comparacaoSoma}"></span>.</p></div>
+    </article>
+    <article class="kpi tom-escuro" th:if="${v.verFornadas()}">
+      <div class="kpi-top"><span class="kpi-rotulo">5. Giro do forno</span><button type="button" class="info" popovertarget="ajuda-kpi-fornadas" aria-label="O que é este número?">i</button></div>
+      <h3>Fornadas fechadas</h3>
+      <p class="kpi-valor"><strong th:text="${fornadasFechadas}"></strong> <small>no período</small></p>
+      <p class="kpi-detalhe" th:text="${emAndamento.empty ? 'nenhuma em andamento' : emAndamento.size() + ' em andamento (' + #strings.listJoin(emAndamento.![fornada.numero + 'ª'], ' e ') + ')'}"></p>
+      <div class="kpi-spark" data-spark="fornadas" aria-hidden="true"><canvas></canvas></div>
+      <p class="kpi-comp is-info" th:text="${comparacaoFornadas}"></p>
+      <div id="ajuda-kpi-fornadas" popover class="pop"><h3>Fornadas fechadas</h3><p>Quantas fornadas o Gestor de Produção fechou no período. Uma fornada fecha quando sai a última linha do forno.</p><p>A etiqueta compara com o mês anterior (ou, se o período não for um mês, com o mesmo número de dias antes dele).</p></div>
+    </article>
+  </div>
+
+  <!-- The main charts, always visible right below the cards -->
+  <section class="destaques" aria-label="Gráficos principais">
+    <article class="chart-card destaque-largo">
+      <div class="chart-head"><div><h3>Produção no período</h3><p class="chart-help" data-evolucao-ajuda>Tijolo cru feito na Maromba, o que entrou no forno e o que saiu pronto (1ª + 2ª).</p></div></div>
+      <div class="dash-canvas"><canvas id="c-evolucao" role="img" aria-label="Maromba, Enforna e Desenforna ao longo do período"></canvas></div>
+    </article>
+    <article class="chart-card">
+      <div class="chart-head"><div><h3>Qualidade do que saiu do forno</h3><p class="chart-help">1ª, 2ª e Cru contados na Desenforna, no período.</p></div></div>
+      <div class="dash-canvas"><canvas id="c-pizza-qualidade" role="img" aria-label="Divisão entre 1ª qualidade, 2ª qualidade e Cru no período"></canvas></div>
+    </article>
+    <article class="chart-card">
+      <div class="chart-head"><div><h3>Ocupação das fornadas</h3><p class="chart-help">Quanto do forno cada fornada usou (% das linhas que cabem).</p></div></div>
+      <div class="dash-canvas"><canvas id="c-ocupacao" role="img" aria-label="Ocupação do forno em cada fornada"></canvas></div>
+    </article>
+  </section>
+
+  <!-- Four detailed views, one at a time -->
+  <section class="panel views" th:unless="${v.etapa != null and !v.verFornadas()}">
+    <p class="views-label">Escolha a parte que você quer ver:</p>
+    <div class="view-tabs" role="tablist" aria-label="Partes do painel">
+      <button type="button" role="tab" data-aba="forno" aria-selected="true"><span class="num">01</span><span>Status do forno</span></button>
+      <button type="button" role="tab" data-aba="qualidade" aria-selected="false"><span class="num">02</span><span>Qualidade e 6F x 8F</span></button>
+      <button type="button" role="tab" data-aba="dia" aria-selected="false"><span class="num">03</span><span>Produção dia a dia</span></button>
+      <button type="button" role="tab" data-aba="estoque" aria-selected="false"><span class="num">04</span><span>Estoque assado e tabelas</span></button>
+    </div>
+
+    <!-- 01 Kiln -->
+    <div class="view" data-painel-aba="forno" role="tabpanel">
+      <div class="view-head"><h2>Status do forno <button type="button" class="info" popovertarget="ajuda-medidores" aria-label="Como ler os medidores">i</button></h2></div>
+      <div id="ajuda-medidores" popover class="pop"><h3>Como ler os medidores</h3>
+        <p><strong>Ocupação:</strong> quantas linhas da fornada que está enchendo já têm tijolo, das que cabem no forno.</p>
+        <p><strong>Velocidade:</strong> quantas linhas o fogo queima a cada 24 horas. Na visita, a cerâmica disse que o normal é cerca de 15.</p>
+        <p><strong>Rendimento:</strong> quantos tijolos foram contados por linha na Desenforna, comparado com a referência do formato. Abaixo de 100% significa que saiu menos tijolo do que a linha costuma levar.</p></div>
+      <div class="gauge-cards">
+        <div class="gauge-card">
+          <span class="tag tag-azul" th:text="${enchendo == null ? '1. Ocupação do forno' : '1. Ocupação do forno (' + enchendo.fornada.numero + 'ª fornada)'}"></span>
+          <th:block th:if="${linhasOcupadas != null}">
+            <p class="gauge-big" th:text="${linhasOcupadas + ' de ' + capacidade + ' linhas'}"></p>
+            <div class="bar"><span class="bar-fill azul" th:attr="data-largura=${ocupacaoPct}"></span></div>
+            <div class="bar-legend"><span>0 linhas</span><strong th:text="${ocupacaoPct + '% ocupado (faltam ' + (capacidade - linhasOcupadas < 0 ? 0 : capacidade - linhasOcupadas) + ')'}"></strong><span th:text="${capacidade + ' linhas'}"></span></div>
+          </th:block>
+          <p class="gauge-empty" th:if="${linhasOcupadas == null}">Nenhuma fornada recebendo Enforna agora.</p>
+        </div>
+        <div class="gauge-card">
+          <span class="tag tag-green">2. Velocidade da queima</span>
+          <th:block th:if="${velocidade != null}">
+            <p class="gauge-big"><span th:text="${#numbers.formatDecimal(velocidade, 1, 1, 'COMMA')}"></span> linhas / 24 h</p>
+            <div class="bar"><span class="bar-fill" th:classappend="${velocidade >= 13 ? 'verde' : (velocidade >= 10 ? 'amarelo' : 'vermelho')}" th:attr="data-largura=${velocidadePct}"></span><span class="bar-mark" data-largura="75" title="Referência: 15 linhas por 24 h"></span></div>
+            <div class="bar-legend"><span>Lento (8)</span><strong th:text="${'Atual: ' + #numbers.formatDecimal(velocidade, 1, 1, 'COMMA') + ' (' + velocidadeFornada + ')'}"></strong><span>Normal: 15</span></div>
+          </th:block>
+          <p class="gauge-empty" th:if="${velocidade == null}">Ainda não há fornada com o início do esquente e o fim da queima marcados. Esses horários agora são obrigatórios para fechar a fornada.</p>
+        </div>
+        <div class="gauge-card">
+          <span class="tag tag-amber">3. Rendimento da Desenforna</span>
+          <th:block th:with="com=${rendimentos.?[percentual != null]}">
+            <p class="gauge-big" th:unless="${com.empty}" th:text="${#strings.listJoin(com.![formato.replace(' furos', 'F') + ': ' + percentual + '%'], ' · ')}"></p>
+            <div class="yield" th:each="r : ${com}">
+              <div class="yield-head"><span th:text="${r.formato + ': ' + fmt.inteiro(r.porLinha) + ' por linha / ' + fmt.inteiro(r.referencia) + ' ref.'}"></span><strong th:classappend="${r.percentual >= 90 ? 'up' : (r.percentual >= 75 ? 'warn' : 'down')}" th:text="${r.percentual + '%'}"></strong></div>
+              <div class="bar"><span class="bar-fill" th:classappend="${r.percentual >= 90 ? 'verde' : (r.percentual >= 75 ? 'amarelo' : 'vermelho')}" th:attr="data-largura=${r.percentual > 100 ? 100 : r.percentual}"></span></div>
+            </div>
+            <p class="gauge-empty" th:if="${com.empty}">Nenhuma Desenforna validada no período.</p>
+          </th:block>
+        </div>
+      </div>
+      <div class="chart-grid">
+        <section class="chart-card"><h3>Duração do fogo por fornada</h3><p class="chart-help">Horas de esquente e de queima de cada fornada, pelos horários marcados.</p>
+          <div class="dash-canvas"><canvas id="c-horas-fogo" role="img" aria-label="Horas de esquente e de queima em cada fornada"></canvas></div></section>
+        <section class="chart-card"><h3>Velocidade da queima por fornada</h3><p class="chart-help">Linhas queimadas a cada 24 horas. A linha tracejada é o normal (15).</p>
+          <div class="dash-canvas"><canvas id="c-velocidade" role="img" aria-label="Linhas queimadas por 24 horas em cada fornada"></canvas></div></section>
+      </div>
+    </div>
+
+    <!-- 02 Quality -->
+    <div class="view" data-painel-aba="qualidade" role="tabpanel" hidden>
+      <div class="view-head"><h2>Qualidade (1ª, 2ª e Cru) e formatos <button type="button" class="info" popovertarget="ajuda-qualidade" aria-label="Como ler 1ª, 2ª e Cru">i</button></h2></div>
+      <div id="ajuda-qualidade" popover class="pop"><h3>Como ler a qualidade</h3>
+        <p>Cada barra é tudo o que saiu do forno, dividido em <strong class="up">verde = 1ª qualidade</strong>, <strong class="warn">amarelo = 2ª qualidade</strong> e <strong class="down">vermelho = Cru</strong>.</p>
+        <p>O normal é a barra ser quase toda verde. Quando o amarelo passa do verde, saiu mais 2ª do que 1ª: vale entender o que aconteceu naquela queima.</p>
+        <p>Cru é o tijolo que saiu sem queimar o bastante: volta para a matéria-prima. No gráfico "A 1ª qualidade está melhorando?", cada ponto é uma fornada e a linha tracejada é a média das fornadas.</p></div>
+      <div class="chart-grid">
+        <section class="chart-card"><h3>A 1ª qualidade está melhorando?</h3><p class="chart-help">Cada ponto é uma fornada; a linha tracejada é a média das fornadas.</p>
+          <div class="dash-canvas"><canvas id="c-tendencia" role="img" aria-label="Porcentagem de 1ª qualidade por fornada, com a média"></canvas></div></section>
+        <section class="chart-card"><h3>1ª, 2ª e Cru em cada fornada</h3><p class="chart-help">Cada barra é uma fornada inteira (100%). Quanto mais verde, melhor a queima.</p>
+          <div class="dash-canvas"><canvas id="c-qualidade-fornada" role="img" aria-label="Porcentagem de 1ª, 2ª e Cru em cada fornada"></canvas></div></section>
+      </div>
+      <div class="quality-layout">
+        <div class="quality-main">
+          <div class="legend"><span><i class="sq verde"></i>1ª qualidade</span><span><i class="sq amarelo"></i>2ª qualidade</span><span><i class="sq vermelho"></i>Cru</span></div>
+
+          <h3 class="block-title">Mês a mês</h3>
+          <div class="qbar-list">
+            <div class="qbar-item" th:each="m : ${ {qualidadePassada, qualidadeAtual} }" th:classappend="${m.inversao() ? 'is-inverted' : ''}">
+              <div class="qbar-head"><strong th:text="${m.nome}"></strong><span class="tag tag-amber" th:if="${m.inversao()}">2ª maior que 1ª</span></div>
+              <th:block th:unless="${m.vazio()}">
+                <p class="qbar-nums" th:text="${'1ª: ' + fmt.milheiros(m.primeira) + ' mil (' + m.pPrimeira + '%) · 2ª: ' + fmt.milheiros(m.segunda) + ' mil (' + m.pSegunda + '%) · Cru: ' + fmt.milheiros(m.cru) + ' mil (' + m.pCru + '%)'}"></p>
+                <div class="qbar"><span class="verde" th:attr="data-largura=${m.pPrimeira}" th:text="${m.pPrimeira >= 12 ? '1ª ' + m.pPrimeira + '%' : ''}"></span><span class="amarelo" th:attr="data-largura=${m.pSegunda}" th:text="${m.pSegunda >= 12 ? '2ª ' + m.pSegunda + '%' : ''}"></span><span class="vermelho" th:attr="data-largura=${m.pCru}" th:text="${m.pCru >= 12 ? 'Cru ' + m.pCru + '%' : ''}"></span></div>
+              </th:block>
+              <p class="muted" th:if="${m.vazio()}">Nenhuma Desenforna validada.</p>
+            </div>
+          </div>
+
+          <h3 class="block-title">Fornada a fornada</h3>
+          <div class="alert-box" th:if="${textoInversao != null}"><strong>Fornada com mais 2ª do que 1ª</strong><p th:text="${textoInversao}"></p></div>
+          <div class="qbar-list" th:with="saidas=${porFornada.?[primeira != null]}">
+            <p class="muted" th:if="${saidas.empty}">Nenhuma fornada com Desenforna ainda.</p>
+            <div class="qbar-item" th:each="f : ${saidas}" th:with="b=${f.balanco}, inv=${f.balanco.segunda() > f.balanco.primeira()}" th:classappend="${inv ? 'is-inverted' : ''}">
+              <div class="qbar-head"><strong th:text="${b.fornada.identificacao}"></strong><span class="tag tag-amber" th:if="${inv}">2ª maior que 1ª</span><span class="tag tag-grey" th:if="${b.fornada.emAndamento}">Em andamento</span></div>
+              <p class="qbar-nums" th:text="${'1ª: ' + fmt.milheiros(b.primeira()) + ' mil (' + #numbers.formatDecimal(f.primeira, 1, 0) + '%) · 2ª: ' + fmt.milheiros(b.segunda()) + ' mil (' + #numbers.formatDecimal(f.segunda, 1, 0) + '%) · Cru: ' + fmt.milheiros(b.cru()) + ' mil (' + #numbers.formatDecimal(f.cru, 1, 0) + '%)'}"></p>
+              <div class="qbar"><span class="verde" th:attr="data-largura=${f.primeira}" th:text="${f.primeira >= 12 ? '1ª ' + #numbers.formatDecimal(f.primeira, 1, 0) + '%' : ''}"></span><span class="amarelo" th:attr="data-largura=${f.segunda}" th:text="${f.segunda >= 12 ? '2ª ' + #numbers.formatDecimal(f.segunda, 1, 0) + '%' : ''}"></span><span class="vermelho" th:attr="data-largura=${f.cru}" th:text="${f.cru >= 12 ? 'Cru ' + #numbers.formatDecimal(f.cru, 1, 0) + '%' : ''}"></span></div>
+            </div>
+          </div>
+
+        </div>
+
+        <aside class="quality-side">
+          <h3>Comparativo por formato</h3>
+          <div class="format-card" th:each="r : ${rendimentos}" th:classappend="${r.percentual != null and r.percentual < 75 ? 'is-low' : ''}">
+            <div class="format-head"><strong th:text="${'Tijolo ' + r.formato}"></strong><span class="tag" th:classappend="${r.percentual == null ? 'tag-grey' : (r.percentual >= 90 ? 'tag-green' : 'tag-amber')}" th:text="${r.percentual == null ? 'Sem Desenforna' : 'Rendimento: ' + r.percentual + '%'}"></span></div>
+            <div class="format-stats">
+              <div><small>1ª qual.</small><strong class="up" th:text="${r.primeira == null ? '—' : r.primeira + '%'}"></strong></div>
+              <div><small>2ª qual.</small><strong class="warn" th:text="${r.segunda == null ? '—' : r.segunda + '%'}"></strong></div>
+              <div><small>Por linha</small><strong th:text="${r.porLinha == null ? '—' : fmt.inteiro(r.porLinha)}"></strong></div>
+            </div>
+            <p class="muted small" th:text="${'Referência: ' + fmt.inteiro(r.referencia) + ' tijolos por linha.'}"></p>
+          </div>
+          <h3 class="block-title">Qualidade de cada formato</h3>
+          <div class="dash-canvas"><canvas id="c-formatos" role="img" aria-label="Porcentagem de 1ª, 2ª e Cru de cada formato"></canvas></div>
+          <div class="dark-note" th:if="${notaFormatos != null}"><strong>Leitura:</strong> <span th:text="${notaFormatos}"></span></div>
+        </aside>
+      </div>
+    </div>
+
+    <!-- 03 Day by day -->
+    <div class="view" data-painel-aba="dia" role="tabpanel" hidden>
+      <div class="view-head"><h2>Produção dia a dia <button type="button" class="info" popovertarget="ajuda-dia" aria-label="Mais informações">i</button></h2>
+        <div id="ajuda-dia" popover class="pop"><h3>Produção dia a dia</h3><p>Milheiros de cada dia (1,0 = 1.000 tijolos), por etapa. O número em cima de cada barra é o valor do dia.</p><p>As etapas ficam lado a lado e não se somam, porque são o mesmo tijolo em fases diferentes.</p></div>
+        <div class="series-chips" role="group" aria-label="Escolha o que aparece no gráfico"><span class="muted small">Mostrar:</span>
+          <button type="button" class="chip-btn" data-serie="todas" aria-pressed="true">Todas</button>
+          <button type="button" class="chip-btn azul" data-serie="0" aria-pressed="false">Tijolo cru</button>
+          <button type="button" class="chip-btn laranja" data-serie="1" aria-pressed="false">Enforna</button>
+          <button type="button" class="chip-btn verde" data-serie="2" aria-pressed="false">1ª qualidade</button>
+          <button type="button" class="chip-btn amarelo" data-serie="3" aria-pressed="false">2ª qualidade</button></div></div>
+      <div class="day-layout">
+        <div class="day-chart">
+          <div class="dash-canvas tall"><canvas id="c-dia" role="img" aria-label="Tijolo cru, Enforna, 1ª e 2ª qualidade por dia"></canvas></div>
+          <div class="notice" th:if="${diasSemRegistro != null and !diasSemRegistro.empty}"><strong th:text="${diasSemRegistro.size() + ' dia(s) sem registro de Maromba no período.'}"></strong>
+            <p>Dia sem registro não quer dizer que a produção foi zero.</p><details><summary>Ver datas</summary><p class="date-list"><span th:each="dia : ${diasSemRegistro}" th:text="${fmt.data(dia)}"></span></p></details></div>
+        </div>
+        <aside class="day-side">
+          <p class="eyebrow">Números do período</p><h3>Quantidades</h3><p class="muted small">Os mesmos valores das barras, somados.</p>
+          <div class="qty tom-azul" th:if="${v.verMaromba()}"><div><strong>Tijolo cru (Maromba)</strong><small th:text="${fmt.inteiro(total) + ' tijolos'}"></small></div><span th:attr="data-soma=${fmt.milheiros(total) + ' mil'},data-media=${fmt.milheiros(total / diasPeriodo) + ' mil/dia'}" th:text="${fmt.milheiros(total) + ' mil'}"></span></div>
+          <div class="qty tom-laranja" th:if="${v.verEnforna()}"><div><strong>Enforna (entrou)</strong><small th:text="${fmt.inteiro(t.enforna) + ' tijolos'}"></small></div><span th:attr="data-soma=${fmt.milheiros(t.enforna) + ' mil'},data-media=${fmt.milheiros(t.enforna / diasPeriodo) + ' mil/dia'}" th:text="${fmt.milheiros(t.enforna) + ' mil'}"></span></div>
+          <th:block th:if="${v.verDesenforna()}">
+          <div class="qty tom-verde"><div><strong>Desenforna 1ª qualidade</strong><small th:text="${fmt.inteiro(t.primeira) + ' tijolos' + (t.acabado() == 0 ? '' : ' (' + (t.primeira * 100 / t.acabado()) + '% dos prontos)')}"></small></div><span th:attr="data-soma=${fmt.milheiros(t.primeira) + ' mil'},data-media=${fmt.milheiros(t.primeira / diasPeriodo) + ' mil/dia'}" th:text="${fmt.milheiros(t.primeira) + ' mil'}"></span></div>
+          <div class="qty tom-amarelo"><div><strong>Desenforna 2ª qualidade</strong><small th:text="${fmt.inteiro(t.segunda) + ' tijolos' + (t.acabado() == 0 ? '' : ' (' + (t.segunda * 100 / t.acabado()) + '% dos prontos)')}"></small></div><span th:attr="data-soma=${fmt.milheiros(t.segunda) + ' mil'},data-media=${fmt.milheiros(t.segunda / diasPeriodo) + ' mil/dia'}" th:text="${fmt.milheiros(t.segunda) + ' mil'}"></span></div>
+          <p class="qty-line down"><span>Retorno Cru (fora da venda)</span><strong th:text="${fmt.milheiros(t.cru) + ' mil (' + fmt.inteiro(t.cru) + ' tijolos)'}"></strong></p>
+          </th:block>
+          <p class="qty-line" th:if="${v.verPatio()}"><span>Movimento do pátio (Maromba − Enforna)</span><strong th:text="${fmt.milheiros(t.patio()) + ' mil'}"></strong></p>
+          <p class="muted small" th:if="${v.verPatio()}">O pátio não é contado: o movimento só mostra se a Maromba fez mais ou menos do que o forno levou.</p>
+        </aside>
+      </div>
+      <div class="chart-grid">
+        <section class="chart-card"><h3>Pátio semana a semana</h3><p class="chart-help">Tijolo cru feito na Maromba contra o que entrou no forno em cada semana.</p>
+          <div class="dash-canvas"><canvas id="c-semanas" role="img" aria-label="Maromba e Enforna por semana"></canvas></div></section>
+        <section class="chart-card"><h3>Acumulado do período</h3><p class="chart-help">Quanto já foi feito desde o primeiro dia do período, somando dia após dia.</p>
+          <div class="dash-canvas"><canvas id="c-acumulado" role="img" aria-label="Produção acumulada no período"></canvas></div></section>
+      </div>
+    </div>
+
+    <!-- 04 Stock and tables -->
+    <div class="view" data-painel-aba="estoque" role="tabpanel" hidden>
+      <div class="view-head"><h2>Estoque assado e fornadas</h2></div>
+      <div class="chart-grid">
+        <section class="chart-card"><h3>Estoque assado por produto</h3><p class="chart-help">Milheiros prontos no pátio e assados no forno, por formato e qualidade.</p>
+          <div class="dash-canvas"><canvas id="c-estoque" role="img" aria-label="Estoque assado no pátio e no forno"></canvas></div></section>
+        <section class="chart-card"><h3>Entrou x saiu em cada fornada</h3><p class="chart-help">Milheiros enfornados contra os contados na Desenforna (1ª + 2ª + Cru).</p>
+          <div class="dash-canvas"><canvas id="c-entrou-saiu" role="img" aria-label="Tijolos enfornados e desenfornados em cada fornada"></canvas></div></section>
+      </div>
+      <div class="tables-layout">
+        <section class="soft-box">
+          <div class="box-head"><h3>Posição do estoque assado <button type="button" class="info" popovertarget="ajuda-estoque" aria-label="Mais informações">i</button></h3><a class="box-link" th:href="@{/estoque}">Ver estoque →</a></div>
+          <p id="ajuda-estoque" popover class="pop">Em tijolos, por formato e qualidade. Pronto no pátio vem da última contagem; assado no forno vem do último Status do Forno e conta como 1ª qualidade até ser separado na Desenforna.</p>
+          <div class="table-wrap soft-table"><table><thead><tr><th>Produto</th><th>Pronto no pátio</th><th>Assado no forno</th><th>Total</th></tr></thead><tbody>
+            <th:block th:each="l : ${quadro.linhas}">
+              <tr><td data-label="Produto"><strong th:text="${l.formato.sigla + ' · 1ª qualidade'}"></strong></td><td data-label="Pronto no pátio" th:text="${l.patioPrimeira == null ? 'Não contado' : fmt.inteiro(l.patioPrimeira)}"></td><td data-label="Assado no forno" class="stock-kiln" th:text="${fmt.inteiro(l.forno)}"></td><td data-label="Total" class="stock-total" th:text="${fmt.inteiro(l.totalPrimeira())}"></td></tr>
+              <tr><td data-label="Produto"><strong th:text="${l.formato.sigla + ' · 2ª qualidade'}"></strong></td><td data-label="Pronto no pátio" th:text="${l.patioSegunda == null ? 'Não contado' : fmt.inteiro(l.patioSegunda)}"></td><td data-label="Assado no forno" class="stock-kiln">0</td><td data-label="Total" class="stock-total" th:text="${fmt.inteiro(l.patioSegunda == null ? 0 : l.patioSegunda)}"></td></tr>
+            </th:block>
+          </tbody></table></div>
+        </section>
+        <section class="soft-box">
+          <div class="box-head"><h3>Resumo por fornada <button type="button" class="info" popovertarget="ajuda-resumo-fornada" aria-label="Mais informações">i</button></h3><a class="box-link" th:href="@{/fornadas}">Ver fornadas →</a></div>
+          <p id="ajuda-resumo-fornada" popover class="pop">O que entrou no forno (Enforna) e o que saiu, separado em 1ª qualidade, 2ª qualidade e Cru. Aqui entram também os lançamentos ainda pendentes, como na tela Fornadas.</p>
+          <div class="table-wrap soft-table"><table><thead><tr><th>Fornada</th><th>Enfornado</th><th>1ª qualidade</th><th>2ª qualidade</th><th>Cru</th><th>Situação</th></tr></thead><tbody>
+            <tr th:each="f : ${porFornada}" th:with="b=${f.balanco}, inv=${f.balanco.segunda() > f.balanco.primeira()}" th:classappend="${inv ? 'is-inverted' : ''}">
+              <td data-label="Fornada"><strong th:text="${b.fornada.identificacaoCurta}"></strong></td>
+              <td data-label="Enfornado" th:text="${b.linhasEnfornadas() + ' linhas (' + fmt.milheiros(b.tijolosEnfornados()) + ' mil)'}"></td>
+              <td data-label="1ª qualidade" class="up" th:text="${f.primeira == null ? '—' : fmt.milheiros(b.primeira()) + ' mil (' + #numbers.formatDecimal(f.primeira, 1, 0) + '%)'}"></td>
+              <td data-label="2ª qualidade" class="warn" th:text="${f.segunda == null ? '—' : fmt.milheiros(b.segunda()) + ' mil (' + #numbers.formatDecimal(f.segunda, 1, 0) + '%)'}"></td>
+              <td data-label="Cru" class="down" th:text="${f.cru == null ? '—' : fmt.milheiros(b.cru()) + ' mil'}"></td>
+              <td data-label="Situação"><span class="tag" th:classappend="${inv ? 'tag-amber' : (b.fornada.recebendoEnforna ? 'tag-azul' : (b.fornada.emAndamento ? 'tag-green' : 'tag-grey'))}" th:text="${inv ? '2ª > 1ª' : (b.fornada.recebendoEnforna ? 'Enchendo' : (b.fornada.emAndamento ? 'Desenfornando' : 'Fechada'))}"></span></td></tr>
+            <tr th:if="${porFornada.empty}"><td colspan="6" class="muted">Nenhuma fornada ainda.</td></tr>
+          </tbody></table></div>
+        </section>
+      </div>
+    </div>
+  </section>
+  <p class="explanation">Os volumes contam só lançamentos validados pelo Gestor de Produção. Na tabela de fornadas entram também os lançamentos ainda pendentes, como na tela Fornadas.</p>
+<script th:src="@{/js/vendor/chart.umd.min.js}" defer></script>
 </main><footer th:replace="~{fragments/layout :: footer}"></footer></body></html>

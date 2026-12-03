@@ -9,6 +9,8 @@
 /docs/VISITA_*.md
 /docs/LEVANTAMENTO_*.md
 /docs/REGRAS_NEGOCIO_REVISADAS.md
+/docs/TESTE_DADOS_REAIS/
+/docs/RESPOSTAS_*.md
 
 # Credenciais: somente o exemplo sem senhas deve ser versionado
 .env

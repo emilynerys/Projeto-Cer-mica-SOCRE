@@ -3,6 +3,8 @@
 ' Decisões de modelagem e divergências estão no README.md.
 ' Revisado em 12/10/2026: perfil renomeado, vendas adiadas, carga histórica e validação em lote.
 ' Revisado em 28/10/2026: movimento do pátio (sem contagem), inventário inicial em 13/08 e Enforna concluída.
+' Revisado em 09/11/2026: fornada aberta pelo Gestor, Gestor também registra, Status do Forno,
+' estoque assado, troca de senha, atividade recente; cadastro de unidades adiado.
 !pragma layout smetana
 left to right direction
 skinparam shadowing false
@@ -23,72 +25,86 @@ Usuario <|-- Admin
 
 rectangle "Sistema de acompanhamento da produção" {
   usecase "Autenticar e manter sessão\nRF01–RF03" as Login
+  usecase "Trocar senha\n(obrigatória no primeiro acesso)" as TrocarSenha
   usecase "Encerrar sessão\nRF31" as Sair
   usecase "Registrar produção\nRF04–RF14, RF25; RN12, RN14" as Registrar
-  usecase "Iniciar nova fornada\nRN06" as NovaFornada
-  usecase "Marcar Enforna concluída\nRN08" as EnfornaConcluida
+  usecase "Abrir nova fornada\nRN06, RN08" as NovaFornada
   usecase "Registrar horários da queima\nRN21" as Queima
+  usecase "Concluir fornada\nRN08" as Concluir
+  usecase "Consultar fornadas\nRN08" as Fornadas
+  usecase "Lançar Status do Forno\nRN23" as LancarStatus
+  usecase "Consultar Status do Forno\nRN23" as VerStatus
+  usecase "Lançar contagem do\nestoque assado\nRN24" as LancarEstoque
+  usecase "Consultar estoque assado\nRN24" as VerEstoque
   usecase "Consultar lançamentos\nRF15, RF29" as Consultar
   usecase "Corrigir lançamento\nRF16, RF30; RN15" as Corrigir
   usecase "Cancelar lançamento\nRN16" as Cancelar
-  usecase "Validar lançamento\nRF17" as Validar
-  usecase "Validar em lote\nbaixa prioridade" as ValidarLote
-  usecase "Concluir fornada\nRN08" as Concluir
-  usecase "Consultar indicadores\nRF19, RF20, RF24, RF33\nRF28: desejável" as Indicadores
-  usecase "Consultar fornadas em andamento\ne movimento do pátio\nRN08, RN19" as Estoques
-  usecase "Exportar relatório em PDF\nRF27: importante\nRF21: desejável" as Exportar
+  usecase "Validar lançamentos do dia\nRF17" as Validar
+  usecase "Validar em lote" as ValidarLote
+  usecase "Consultar indicadores\ne movimento do pátio\nRF19, RF20, RF24, RF28, RF33; RN19" as Indicadores
+  usecase "Exportar indicadores em PDF\ne lançamentos em CSV\nRF27, RF21" as Exportar
   usecase "Gerenciar usuários e perfis\nRF22" as Usuarios
   usecase "Redefinir senha\nRF32" as Senha
-  usecase "Gerenciar unidades\nRF23" as Unidades
-  usecase "Manter valores de referência\ne listas de motivos\nRN13, RN15, RN16" as Referencias
+  usecase "Manter formatos, linhas do forno\ne listas de motivos\nRN13, RN15, RN16" as Referencias
   usecase "Informar inventário inicial\ne importar carga histórica\nRN20, RN22" as SaldoInicial
+  usecase "Consultar atividade recente" as Atividade
 }
 
 ValidarLote .> Validar : <<include>>
-Registrar .> NovaFornada : <<extend>>\nprimeira Enforna\nde um novo ciclo
+Exportar .> Indicadores : <<extend>>
 
 Usuario -- Login
+Usuario -- TrocarSenha
 Usuario -- Sair
 Registro -- Registrar
-Registro -- EnfornaConcluida
-Registro -- Queima
 Registro -- Consultar
 Registro -- Corrigir
 Registro -- Cancelar
-Registro -- Estoques
+Registro -- Fornadas
+Registro -- VerStatus
+Gestor -- Registrar
+Gestor -- NovaFornada
+Gestor -- Queima
+Gestor -- Concluir
+Gestor -- Fornadas
+Gestor -- LancarStatus
+Gestor -- VerStatus
+Gestor -- LancarEstoque
+Gestor -- VerEstoque
 Gestor -- Consultar
 Gestor -- Corrigir
 Gestor -- Cancelar
 Gestor -- Validar
 Gestor -- ValidarLote
-Gestor -- Concluir
 Gestor -- Indicadores
-Gestor -- Estoques
 Gestor -- Exportar
-Gerais -- Consultar
+Gerais -- Fornadas
+Gerais -- VerStatus
+Gerais -- VerEstoque
 Gerais -- Indicadores
-Gerais -- Estoques
 Gerais -- Exportar
-Admin -- Indicadores
-Admin -- Estoques
+Admin -- Fornadas
+Admin -- VerStatus
+Admin -- VerEstoque
+Admin -- Consultar
 Admin -- Usuarios
 Admin -- Senha
-Admin -- Unidades
 Admin -- Referencias
 Admin -- SaldoInicial
+Admin -- Atividade
 
 legend bottom left
-  Sessão válida é precondição dos casos protegidos.
-  Registro de Produção: perfil de quem registra (na piloto, a secretária,
-  a partir das contagens do encarregado da produção).
-  Registro de Produção consulta, corrige e cancela só os próprios Pendentes da sua unidade.
-  Gestor de Produção: consulta, corrige e cancela em todas as unidades; valida todos os dias.
-  Gestores Gerais e Administrador: leitura de produção e estoques (RN05).
-  Administrador escreve apenas cadastros, referências, inventário inicial e carga histórica.
-  Criação, correção, cancelamento, validação, inventário e redefinição de senha geram auditoria.
-  Valores fora do esperado geram aviso com um toque, nunca bloqueio (RN14).
+  Sessão válida é precondição dos casos protegidos. Login pelo nome da pessoa.
+  Registro de Produção: perfil de quem registra a partir das contagens do encarregado da produção.
+  Seus lançamentos nascem Pendentes; ele consulta, corrige e cancela só os próprios Pendentes da sua unidade.
+  Gestor de Produção: também registra (lançamentos já Validados), valida todos os dias, corrige e cancela
+  qualquer lançamento, abre e conclui as fornadas e lança o Status do Forno e o estoque assado.
+  Gestores Gerais e Administrador: leitura (RN05). Administrador escreve apenas cadastros,
+  referências, inventário inicial e carga histórica.
+  Criação, correção, cancelamento, validação, marcos da fornada, inventário e redefinição de senha geram auditoria.
+  Valores fora do esperado geram aviso com um toque; só bloqueiam Enforna acima de 45 linhas
+  e Desenforna acima das linhas que restam na fornada (RN14).
   Pátio: só movimento (Maromba − Enforna); a cerâmica não conta o tijolo em secagem (RN19).
-  Fora por enquanto: vendas e estoque de produto acabado (RN18 adiada).
-  Inventário inicial em 13/08/2026, 18h (RN20); carga histórica a partir dessa data entra Validada (RN22).
+  Fora por enquanto: vendas e estoque por vendas (RN18 adiada); cadastro de unidades (RF23, piloto em uma só unidade).
 endlegend
 @enduml

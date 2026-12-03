@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"><head th:replace="~{fragments/layout :: head('Conferir registro')}"></head>
-<body><header th:replace="~{fragments/layout :: header}"></header><main class="container narrow">
+<body class="tema-novo"><header th:replace="~{fragments/layout :: header}"></header><main class="container narrow">
   <a class="back-link" th:href="@{/producao}">← Voltar aos registros</a>
   <div class="notice success" role="status" th:if="${sucesso}" th:text="${sucesso}"></div><div class="notice error" role="alert" th:if="${falha}" th:text="${falha}"></div>
   <div class="page-heading"><div><p class="eyebrow" th:text="${registro.unidade.nome}"></p><h1><span th:text="${registro.etapa}"></span> <span class="title-date" th:text="${fmt.data(registro.data)}"></span></h1></div><span class="badge" th:classappend="${registro.situacao.name() == 'PENDENTE' ? 'pending' : (registro.situacao.name() == 'VALIDADO' ? 'validated' : '')}" th:text="${registro.situacao.descricao}"></span></div>

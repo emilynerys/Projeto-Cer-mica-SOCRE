@@ -1,11 +1,12 @@
 @startuml
+' Revisado em 09/11/2026: Gestor também registra, fornada aberta pelo Gestor e bloqueios da RN14.
 skinparam shadowing false
 skinparam defaultFontName Arial
 skinparam defaultFontSize 13
 autonumber
 title Sequência — gravar lançamento com integridade e auditoria
 
-actor "Registro de Produção" as Registro
+actor "Registro de Produção\nou Gestor de Produção" as Registro
 boundary "Formulário de produção" as Tela
 control "Aplicação / API" as API
 control "Autenticação e autorização" as Acesso
@@ -17,7 +18,7 @@ Tela -> API : Registrar(data, etapa, fornada, valores por formato, aceite_alerta
 API -> Acesso : Validar sessão, conta ativa e perfil
 Acesso --> API : Identidade, perfil e unidade autorizada
 
-alt Sessão inválida ou perfil diferente de Registro de Produção
+alt Sessão inválida ou perfil sem permissão de registrar
   API --> Tela : Solicitar login ou negar acesso
 else Acesso permitido
   API -> Producao : Registrar dados com identidade autenticada
@@ -27,7 +28,7 @@ else Acesso permitido
     Producao --> API : Erros de preenchimento
     API --> Tela : Exibir erros e preservar formulário
   else Valor fora do esperado sem aceite dos valores atuais
-    Producao --> API : Aviso por formato (RN14): linhas acima da capacidade,\nquantidade acima de linhas x referência, Desenforna acima\ndo enfornado na fornada ou fora da média
+    Producao --> API : Aviso por formato (RN14): quantidade acima\nde linhas x referência
     API --> Tela : Perguntar "Está certo?" (confirmação com um toque)
     note over Tela, API
       Se o usuário confirmar os mesmos valores,
@@ -36,21 +37,23 @@ else Acesso permitido
     end note
   else Campos válidos e alerta resolvido, quando aplicável
     Producao -> BD : BEGIN
-    Producao -> BD : Conferir unidade ativa e, se aplicável,\nbloquear fornada e verificar unidade + situação Em andamento;\nse "Nova fornada", criar a próxima do mês (RN06)
+    Producao -> BD : Conferir unidade ativa e, se aplicável,\nbloquear fornada e verificar unidade + situação Em andamento;\nEnforna: usar a fornada aberta por último pelo Gestor (RN08)
     note right of BD
       A verificação e a gravação ocorrem na mesma transação.
       Conclusão concorrente da fornada deve respeitar o bloqueio.
       Até duas fornadas em andamento por unidade (RN08).
-      Enforna só em fornada sem "Enforna concluída".
-      "Nova fornada" só se nenhuma outra estiver recebendo Enforna.
+      Se o Gestor abrir outra fornada enquanto o formulário
+      estava aberto, o envio é recusado para conferência.
+      Bloqueio (RN14): Enforna acima de 45 linhas na fornada;
+      Desenforna acima das linhas que restam.
       Data anterior ao inventário inicial é recusada (RN20).
     end note
-    alt Unidade/fornada inválida, fornada concluída ou fora do período
+    alt Unidade/fornada inválida, fornada concluída, linhas impossíveis ou fora do período
       Producao -> BD : ROLLBACK
       Producao --> API : Informar regra violada e atualizar opções
       API --> Tela : Preservar formulário e pedir revisão
     else Contexto válido
-      Producao -> BD : INSERT na tabela da etapa: um registro Pendente\npor formato com quantidade > 0, em tijolos
+      Producao -> BD : INSERT na tabela da etapa: um registro por formato\ncom quantidade > 0, em tijolos (Pendente se do Registro,\nValidado se do Gestor de Produção)
       note right of BD
         Autor e criado_em gerados no servidor.
         Restrição única por etapa, entre registros não cancelados:
@@ -72,7 +75,7 @@ else Acesso permitido
         else Dados e auditoria gravados
           Producao -> BD : COMMIT
           BD --> Producao : Confirmação de persistência
-          Producao --> API : ID, resumo e situação Pendente
+          Producao --> API : ID, resumo e situação
           API --> Tela : Confirmação de gravação
           Tela --> Registro : Registrado com sucesso
         end
@@ -85,6 +88,7 @@ note over Registro, Tela
   Falha de rede pode ocorrer antes ou depois do COMMIT.
   Sem resposta, informar que não foi possível confirmar o envio;
   preservar os campos e orientar consulta aos próprios registros.
-  Reenvio não cria duplicata graças à RN09.
+  Reenvio não cria duplicata: cada formulário tem um identificador
+  de envio, e a RN09 impede a mesma chave.
 end note
 @enduml

@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"><head th:replace="~{fragments/layout :: head('Registrar Enforna')}"></head>
-<body><header th:replace="~{fragments/layout :: header}"></header><main class="container narrow">
+<body class="tema-novo"><header th:replace="~{fragments/layout :: header}"></header><main class="container narrow">
   <a class="back-link" th:href="${registro == null} ? @{/lancamentos} : @{/producao/enforna/{id}(id=${registro.id})}">← Voltar</a>
   <div class="page-heading"><div><p class="eyebrow" th:text="${unidade.nome}"></p><h1 th:text="${registro == null ? 'Registrar Enforna' : 'Corrigir Enforna de ' + registro.formato.nome}"></h1><p class="muted" th:text="${registro == null ? 'Informe quantas linhas de cada formato entraram no forno.' : 'Cada formato tem um registro próprio. Aqui você corrige só este.'}"></p></div></div>
   <form th:action="${registro == null} ? @{/producao/enforna/nova} : @{/producao/enforna/{id}/editar(id=${registro.id})}" th:object="${form}" method="post" class="panel form-panel stack">
@@ -12,7 +12,7 @@
     <div class="kiln-gauge" th:if="${fornada != null}" th:attr="data-capacidade=${capacidade},data-ocupadas=${ocupadas}">
       <p>Fornada: <strong th:text="${fornada.identificacao}"></strong></p>
       <p><span data-ocupacao th:text="${ocupadas + ' de ' + capacidade + ' linhas ocupadas'}"></span> · <span data-restantes th:text="${'cabem mais ' + (capacidade - ocupadas)}"></span></p>
-      <p class="field-help">O forno tem 46 linhas, 23 de cada lado, e 2 sempre ficam vagas. A soma de 6 e 8 furos não pode passar de <span th:text="${capacidade}"></span>.</p>
+      <p class="field-help">O forno tem <span th:text="${capacidade + 1}"></span> linhas e 1 fica livre para o esquente. A soma de 6 e 8 furos não pode passar de <span th:text="${capacidade}"></span>.</p>
     </div>
     <div class="format-blocks">
       <fieldset class="format-block" th:each="formato : ${formatos}" data-enforna-item>

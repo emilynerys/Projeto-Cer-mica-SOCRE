@@ -1,4 +1,6 @@
 @startuml
+' Revisado em 09/11/2026: fornada aberta e concluída pelo Gestor de Produção (testes de uso de 02/11),
+' horários do fogo opcionais e início da queima estimado.
 !pragma layout smetana
 skinparam shadowing false
 skinparam defaultFontName Arial
@@ -7,41 +9,44 @@ hide empty description
 title Estados — fornada (ciclo de queima do forno)
 
 state "Em andamento" as Andamento {
-  state "Enfornando" as Enfornando
+  state "Recebendo Enforna" as Recebendo
+  state "Enforna encerrada" as Encerrada
+  [*] --> Recebendo
+  Recebendo --> Encerrada : Gestor abre a próxima fornada\n/ sistema registra "Enforna encerrada"
+  Recebendo : Toda Enforna vai para esta fornada
+  Recebendo : (a aberta por último).
+  Recebendo : Aceita Desenforna das linhas já queimadas.
+  Encerrada : Não recebe Enforna.
+  Encerrada : Aceita Desenforna até a última linha.
+  --
+  state "Sem horários" as SemHorario
   state "Esquente" as Esquente
   state "Queima" as Queima
   state "Queimada" as Queimada
-  [*] --> Enfornando
-  Enfornando --> Esquente : registrar início do esquente\n[Registro de Produção] (RN21)
-  Esquente --> Queima : registrar início da queima\n[Registro de Produção] (RN21)
-  Queima --> Queimada : registrar fim da queima\n[Registro de Produção] (RN21)
+  [*] --> SemHorario
+  SemHorario --> Esquente : marcar início do esquente\n[Gestor de Produção; opcional] (RN21)
+  Esquente --> Queima : 24 h depois\n(início da queima estimado)
+  Queima --> Queimada : marcar fim da queima\n[Gestor de Produção; opcional] (RN21)
 }
 state "Concluída" as Concluida
 
-[*] --> Andamento : primeira Enforna de um novo ciclo\n[Registro de Produção escolhe "Nova fornada"]\n/ gerar número sequencial do mês (RN06)
-Andamento --> Concluida : concluir\n[Gestor de Produção confirma]\n/ registrar concluída_em e auditoria (RN08)
+[*] --> Andamento : abrir nova fornada\n[Gestor de Produção; menos de duas em andamento]\n/ gerar número sequencial do mês (RN06)
+Andamento --> Concluida : concluir\n[Gestor de Produção; sem lançamentos Pendentes]\n/ mostrar a diferença, registrar concluída_em e auditoria (RN08)
 Concluida --> [*]
 
-Enfornando : Aceita Enforna até a marcação "Enforna concluída".
-Esquente : Ainda pode aceitar Enforna (outro lado do forno),
-Esquente : se a Enforna não foi marcada como concluída.
-Queima : Aceita Desenforna das linhas já queimadas
-Queima : e Enforna, se ainda não concluída.
-Queimada : Aceita Desenforna até a última linha.
 Concluida : Indisponível para novos lançamentos.
-Concluida : Preserva lançamentos e histórico.
+Concluida : Preserva lançamentos, mapas e histórico.
 
 note right of Andamento
-  O forno não precisa estar cheio para o esquente
-  ou a queima começarem (RN21).
-  Duração calculada: esquente (cerca de 24 h) e queima
-  (1h30 a 2h por linha); velocidade em linhas por 24 h.
+  As duas regiões são independentes: os horários do fogo
+  não mudam o destino da Enforna. A Enforna continua depois
+  do início do esquente, como acontece no forno da unidade piloto.
+  O forno não precisa estar cheio para o esquente começar (RN21).
+  Duração calculada: esquente (24 h estimadas) e queima;
+  velocidade em linhas por 24 h.
   Até duas fornadas em andamento na mesma unidade:
   a anterior sendo desenfornada e a seguinte sendo
   enfornada nas linhas já esvaziadas (RN08).
-  "Enforna concluída": marcação do Registro de Produção,
-  independente das fases da queima. Depois dela a fornada
-  não recebe Enforna, e só então "Nova fornada" aparece.
   Fornadas que já estavam no forno em 13/08/2026 entram
   pelo inventário inicial (RN20).
 end note
@@ -50,15 +55,12 @@ note bottom of Concluida
   Numeração reinicia a cada mês por unidade:
   "2ª fornada de outubro/2026".
   Sem reabertura ou exclusão neste MVP.
-  Concluir não valida nem cancela lançamentos vinculados.
-  Conclusão manual (decidido em 12/10): quando as linhas
-  desenfornadas alcançam as enfornadas, o sistema sugere
-  "Concluir a fornada?". Não conclui sozinho, porque as
-  linhas são contadas no olho e o Cru que fica no forno
-  é recontado na Enforna seguinte.
+  Conclusão manual: quando as linhas desenfornadas
+  alcançam as enfornadas, o sistema sugere concluir.
+  Não conclui sozinho, porque as linhas são contadas
+  no olho e o Cru que fica no forno é recontado.
   Na conclusão, o sistema mostra a diferença entre o
   enfornado e o desenfornado, para mais ou para menos,
-  sem exigir justificativa (estimativa, quebras e Cru
-  que ficou no forno).
+  sem exigir justificativa.
 end note
 @enduml

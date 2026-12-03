@@ -54,6 +54,12 @@ class FluxoFornadaTest {
         return f;
     }
     private Fornada recarregar(Fornada f) { return fornadas.consultar(f.getId(), gestor); }
+    /** RN21 (11/11/2026): both firing times are needed before closing a load. */
+    private void marcarFogo(Fornada f) {
+        var inicio = Instant.now().minus(Duration.ofDays(4));
+        fornadas.registrarMarco(f.getId(), gestor, recarregar(f).getVersao(), Fornada.Marco.INICIO_ESQUENTE, inicio);
+        fornadas.registrarMarco(f.getId(), gestor, recarregar(f).getVersao(), Fornada.Marco.FIM_QUEIMA, inicio.plus(Duration.ofHours(72)));
+    }
     private Fornada abrir() { return fornadas.abrirNova(unidade.getId(), gestor); }
 
     @Test void gestorAbreFornadaNumeradaNoMesEAteDuasEmAndamento() {
@@ -76,6 +82,12 @@ class FluxoFornadaTest {
         assertThat(fornadas.emAndamento(unidade.getId())).hasSize(2);
         assertThat(fornadas.podeAbrirNova(unidade.getId())).isFalse();
         assertThatThrownBy(this::abrir).isInstanceOf(RegraNegocioException.class);
+        // A load with the Registro's records still Pending does not close.
+        assertThatThrownBy(() -> fornadas.concluir(primeira.getId(), gestor, recarregar(primeira).getVersao())).hasMessageContaining("pendente");
+        validarPendentes(primeira);
+        // Without the firing times it does not close either.
+        assertThatThrownBy(() -> fornadas.concluir(primeira.getId(), gestor, recarregar(primeira).getVersao())).hasMessageContaining("início do esquente");
+        marcarFogo(primeira);
         fornadas.concluir(primeira.getId(), gestor, recarregar(primeira).getVersao());
         assertThat(abrir().getNumero()).isEqualTo(3);
     }
@@ -89,11 +101,11 @@ class FluxoFornadaTest {
         var e = enfornas.criar(registro, f).getFirst();
         assertThat(e.getQuantidade()).isEqualTo(5000);
         assertThat(enfornas.avisos(e)).isNotEmpty(); // the Gestor still sees it when validating
-        // RN14: 46 lines, 2 always empty: 44 fit, adding every format, and confirming does not get past it.
-        var muitas = enforna(null, 43, null); muitas.setData(hoje().minusDays(1)); muitas.setConfirmarAvisos(true);
-        assertThatThrownBy(() -> enfornas.criar(registro, muitas)).isInstanceOf(RegraNegocioException.class).hasMessageContaining("Ainda cabem 42");
+        // RN14: 46 lines, 1 free for the esquente: 45 fit, adding every format, and confirming does not get past it.
+        var muitas = enforna(null, 44, null); muitas.setData(hoje().minusDays(1)); muitas.setConfirmarAvisos(true);
+        assertThatThrownBy(() -> enfornas.criar(registro, muitas)).isInstanceOf(RegraNegocioException.class).hasMessageContaining("Ainda cabem 43");
         var cheia = enforna(null, 30, null); cheia.setData(hoje().minusDays(1));
-        cheia.getItens().put(SEIS_FUROS, new EnfornaForm.Item(12, null, null));
+        cheia.getItens().put(SEIS_FUROS, new EnfornaForm.Item(13, null, null));
         assertThat(enfornas.criar(registro, cheia)).hasSize(2);
         var mais = enforna(null, 1, null); mais.setData(hoje().minusDays(2));
         assertThatThrownBy(() -> enfornas.criar(registro, mais)).hasMessageContaining("Ainda cabem 0");
@@ -123,6 +135,8 @@ class FluxoFornadaTest {
         assertThat(balanco.sugerirConclusao()).isTrue();
         assertThat(balanco.diferenca()).isEqualTo(3100 + 2400 - 4830);
         assertThatThrownBy(() -> fornadas.concluir(fornada.getId(), registro, recarregar(fornada).getVersao())).isInstanceOf(AccessDeniedException.class);
+        validarPendentes(fornada);
+        marcarFogo(fornada);
         fornadas.concluir(fornada.getId(), gestor, recarregar(fornada).getVersao());
         assertThat(recarregar(fornada).isEmAndamento()).isFalse();
         // A concluded load takes no more Desenforna.
@@ -219,5 +233,15 @@ class FluxoFornadaTest {
             .isInstanceOf(RegraNegocioException.class);
         assertThatThrownBy(() -> fornadas.registrarMarco(f.getId(), geral, f.getVersao(), Fornada.Marco.FIM_QUEIMA, Instant.now()))
             .isInstanceOf(AccessDeniedException.class);
+    }
+    @Autowired EnfornaRepository enfornaRegistros;
+    @Autowired DesenfornaRepository desenfornaRegistros;
+    private void validarPendentes(Fornada f) {
+        for (var e : enfornaRegistros.daFornada(f.getId())) if (e.getSituacao() == Situacao.PENDENTE) enfornaRegistros.save(validado(e));
+        for (var d : desenfornaRegistros.daFornada(f.getId())) if (d.getSituacao() == Situacao.PENDENTE) desenfornaRegistros.save(validado(d));
+    }
+    private <R extends RegistroEtapa> R validado(R r) {
+        r.validar(usuarios.findById(gestor.id()).orElseThrow(), java.time.Instant.now());
+        return r;
     }
 }

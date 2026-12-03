@@ -1,0 +1,22 @@
+@startuml
+' Versão simplificada para o documento do TCC. A completa está em docs/uml/07_estados_lancamento.puml.
+!pragma layout smetana
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+hide empty description
+title Estados — lançamento de produção
+
+state "Pendente" as Pendente
+state "Validado" as Validado
+state "Cancelado" as Cancelado
+
+[*] --> Pendente : registrar\n[Registro de Produção]
+[*] --> Validado : registrar\n[Gestor de Produção]
+Pendente --> Pendente : corrigir
+Pendente --> Validado : validar\n[Gestor de Produção]
+Validado --> Validado : corrigir\n[Gestor de Produção]
+Pendente --> Cancelado : cancelar\n[com motivo]
+Validado --> Cancelado : cancelar\n[Gestor; com motivo]
+Cancelado --> [*]
+@enduml

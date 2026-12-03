@@ -52,6 +52,13 @@ public class Fornada {
         var nomeMes = mes.getMonth().getDisplayName(TextStyle.FULL, Locale.forLanguageTag("pt-BR"));
         return numero + "ª fornada de " + nomeMes + "/" + mes.getYear();
     }
+    /** "4ª fornada · nov/26", for tags and tabs where the full name does not fit. */
+    public String getIdentificacaoCurta() {
+        var nomeMes = mes.getMonth().getDisplayName(TextStyle.SHORT, Locale.forLanguageTag("pt-BR")).replace(".", "");
+        return numero + "ª fornada · " + nomeMes + "/" + String.valueOf(mes.getYear()).substring(2);
+    }
+    /** Both firing times marked: required to close the load, so the firing can be analysed. */
+    public boolean isHorariosDoFogoMarcados() { return inicioEsquente != null && fimQueima != null; }
     public UUID getId() { return id; }
     public Unidade getUnidade() { return unidade; }
     public int getNumero() { return numero; }

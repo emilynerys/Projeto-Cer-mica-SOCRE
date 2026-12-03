@@ -1,11 +1,34 @@
-<!DOCTYPE html><html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"><head th:replace="~{fragments/layout :: head('Lançamentos')}"></head>
-<body><header th:replace="~{fragments/layout :: header}"></header><main class="container narrow">
-  <div class="page-heading"><div><p class="eyebrow" th:text="${unidade.nome}"></p><h1>Lançamentos</h1><p class="muted">Escolha a etapa que você vai registrar.</p></div></div>
+<!DOCTYPE html><html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"><head th:replace="~{fragments/layout :: head('Lançamento')}"></head>
+<body class="tema-novo"><header th:replace="~{fragments/layout :: header}"></header><main class="container" th:with="gestor=${usuarioAtual.perfil.name() == 'GESTOR_PRODUCAO'}, pn=${panorama}, en=${panorama.paraEnforna()}, de=${panorama.desenfornando()}">
+  <div class="page-heading topbar"><div><h1>Lançamento</h1></div></div>
   <div class="notice success" role="status" th:if="${sucesso}" th:text="${sucesso}"></div>
-  <nav class="launch-grid" aria-label="Registrar produção">
-    <a class="launch-card" th:href="@{/producao/maromba}"><span class="launch-plus" aria-hidden="true">+</span><strong>Maromba</strong><small>Tijolos que saíram da maromba no dia</small></a>
-    <a class="launch-card" th:href="@{/producao/enforna/nova}"><span class="launch-plus" aria-hidden="true">+</span><strong>Enforna</strong><small>Linhas que entraram no forno</small></a>
-    <a class="launch-card" th:href="@{/producao/desenforna/nova}"><span class="launch-plus" aria-hidden="true">+</span><strong>Desenforna</strong><small>Linhas que saíram do forno, por qualidade</small></a>
+  <th:block th:if="${gestor}"><th:block th:replace="~{fragments/panorama :: pendentes(${pn}, 'Validar agora')}"></th:block></th:block>
+
+  <nav class="stage-cards is-centered" aria-label="Registrar produção">
+    <a class="stage-card" th:href="@{/producao/maromba}">
+      <span class="stage-top"><span class="stage-plus" aria-hidden="true">+</span></span>
+      <strong>Maromba</strong>
+      <span class="stage-foot"><span class="chip chip-soft">Produção do dia</span></span>
+    </a>
+    <a class="stage-card" th:href="@{/producao/enforna/nova}">
+      <span class="stage-top"><span class="stage-plus" aria-hidden="true">+</span></span>
+      <strong>Enforna</strong>
+      <span class="stage-foot"><span class="chip" th:classappend="${en == null ? 'chip-alert' : 'chip-green'}" th:text="${en == null ? 'Nenhuma fornada aberta' : '● ' + en.fornada.identificacao}"></span></span>
+    </a>
+    <a class="stage-card" th:href="@{/producao/desenforna/nova}">
+      <span class="stage-top"><span class="stage-plus" aria-hidden="true">+</span></span>
+      <strong>Desenforna</strong>
+      <span class="stage-foot"><span class="chip" th:classappend="${de == null ? 'chip-alert' : 'chip-green'}" th:text="${de == null ? 'Nenhuma fornada em andamento' : '● ' + de.fornada.identificacao}"></span></span>
+    </a>
   </nav>
-  <p class="field-help">Para conferir ou corrigir o que já foi lançado, abra o <a th:href="@{/producao}">Histórico de registros</a>.</p>
+
+  <section class="panel summary-panel">
+    <div class="summary-head"><h2>Resumo da situação do forno <span class="chip chip-soft">Consulta rápida</span></h2>
+      <small class="muted" th:text="${pn.mapaEm == null ? 'Nenhum Status do Forno lançado ainda' : 'Último Status do Forno: ' + fmt.horario(pn.mapaEm)}"></small></div>
+    <th:block th:replace="~{fragments/panorama :: resumo(${pn})}"></th:block>
+    <ul class="summary-todo" th:if="${gestor}">
+      <li th:each="a : ${pn.abertas}" th:if="${a.podeFechar}" th:text="${'Todas as linhas da ' + a.fornada.identificacao + ' já saíram. Se o forno estiver vazio dela, ela pode ser fechada.'}"></li>
+      <li th:if="${pn.abertas.size() == 1 and !pn.abertas[0].recebendoEnforna}">Quando começarem a enfornar atrás do fogo, abra a próxima fornada.</li>
+    </ul>
+  </section>
 </main><footer th:replace="~{fragments/layout :: footer}"></footer></body></html>

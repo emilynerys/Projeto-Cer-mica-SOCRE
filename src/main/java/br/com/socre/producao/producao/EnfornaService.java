@@ -22,8 +22,8 @@ public class EnfornaService extends EtapaService<Enforna> {
 
     @Transactional
     public List<Enforna> criar(UsuarioAutenticado p, EnfornaForm f) {
-        var autor = apoio.comPerfil(p, Perfil.REGISTRO_PRODUCAO);
-        var unidade = autor.getUnidade();
+        var autor = apoio.quemLanca(p);
+        var unidade = apoio.unidadeDeTrabalho(autor);
         if (f.getChaveEnvio() == null) throw new RegraNegocioException("Abra novamente o formulário para gerar um identificador de envio.");
         apoio.conferirData(unidade, f.getData());
         var linhas = new ArrayList<Linha>();
@@ -59,7 +59,7 @@ public class EnfornaService extends EtapaService<Enforna> {
             criados.add(enfornas.saveAndFlush(new Enforna(fornada, l.formato(), autor, f.getData(), l.linhas(), l.tijolosPorLinha(),
                 l.quantidade(), f.getChaveEnvio(), impressao, apoio.agora())));
         }
-        for (var e : criados) apoio.auditar(e, autor, "CRIACAO", null);
+        for (var e : criados) { apoio.auditar(e, autor, "CRIACAO", null); apoio.validarSeGestor(e, autor); }
         return criados;
     }
     @Transactional
@@ -96,8 +96,8 @@ public class EnfornaService extends EtapaService<Enforna> {
         if (quantidade <= 0) throw new RegraNegocioException("Informe a quantidade de tijolos de " + formato.getNome() + ".");
         return new Linha(formato, linhas, porLinha, quantidade);
     }
-    /** Lines the kiln holds: two of them always stay empty (field visit of 06/10/2026). */
-    public static int capacidade(Unidade unidade) { return unidade.getLinhasForno() - 2; }
+    /** Lines the kiln holds: one stays free for the esquente (confirmed on 12/11/2026; the visit of 06/10 said two). */
+    public static int capacidade(Unidade unidade) { return unidade.getLinhasForno() - 1; }
     /** Lines already in the load: initial inventory plus Enforna not cancelled. */
     public int linhasOcupadas(Fornada fornada) {
         if (fornada == null) return 0;
@@ -109,7 +109,7 @@ public class EnfornaService extends EtapaService<Enforna> {
         int novas = linhas.stream().mapToInt(Linha::linhas).sum() - linhasJaContadas;
         int ocupadas = linhasOcupadas(fornada), limite = capacidade(unidade);
         if (novas > 0 && ocupadas + novas > limite)
-            throw new RegraNegocioException("O forno comporta " + limite + " linhas (" + unidade.getLinhasForno() + " menos as 2 que ficam vagas). "
+            throw new RegraNegocioException("O forno comporta " + limite + " linhas (" + unidade.getLinhasForno() + " menos 1, que fica livre para o esquente). "
                 + (fornada == null ? "" : "A " + fornada.getIdentificacao() + " já tem " + ocupadas + ". ")
                 + "Ainda cabem " + Math.max(0, limite - ocupadas) + " linhas, somando todos os formatos.");
     }
